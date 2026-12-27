@@ -2,7 +2,7 @@
 
 A personal trainer for technical interviews: answer out loud, compare with an explanation, and see difficult questions again later. It also teaches system design on an interactive whiteboard.
 
-**Status:** early development. The database and question import work; there are no screens yet.
+**Status:** early development. The API can run a full practice round; there are no screens yet.
 
 Built with Spring Boot, PostgreSQL and TanStack Start. The interface is in Dutch; code and documentation are in English.
 

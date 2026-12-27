@@ -4,13 +4,17 @@ import be.cshine.interview.catalog.application.QuestionCatalog;
 import be.cshine.interview.catalog.application.QuestionFilter;
 import be.cshine.interview.practice.domain.PracticeRound;
 import be.cshine.interview.practice.domain.QuestionSelector;
+import be.cshine.interview.practice.domain.Rating;
+import be.cshine.interview.practice.domain.Review;
 import be.cshine.interview.practice.domain.RoundFilters;
+import be.cshine.interview.practice.domain.RoundItem;
 import be.cshine.interview.practice.domain.RoundMode;
 import be.cshine.interview.practice.domain.StudyProgress;
 import be.cshine.interview.practice.infrastructure.PracticeRoundRepository;
 import be.cshine.interview.practice.infrastructure.StudyProgressRepository;
 import be.cshine.interview.shared.NotFoundException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -106,5 +110,46 @@ public class PracticeRoundService {
     @Transactional(readOnly = true)
     public PracticeRound get(UUID id) {
         return rounds.findWithItems(id).orElseThrow(() -> new NotFoundException("Round", id));
+    }
+
+    @Transactional
+    public RoundItem reveal(UUID roundId, UUID itemId) {
+        return lockAndLoad(roundId).reveal(itemId, clock.instant());
+    }
+
+    /**
+     * Saves the review, the study progress and the end of the round together. A client that got no answer can
+     * send the same review again: it gets the stored one back and nothing is counted twice.
+     */
+    @Transactional
+    public Review review(UUID roundId, UUID itemId, Rating rating, String note) {
+        PracticeRound round = lockAndLoad(roundId);
+        String cleanNote = note == null || note.isBlank() ? null : note.strip();
+
+        Optional<Review> repeated = round.findRepeatedReview(itemId, rating, cleanNote);
+        if (repeated.isPresent()) {
+            return repeated.get();
+        }
+
+        Instant now = clock.instant();
+        UUID questionId = round.requireReviewable(itemId).getQuestionId();
+        StudyProgress questionProgress =
+                progress.findById(questionId).orElseGet(() -> new StudyProgress(questionId));
+        Instant nextDueAt = questionProgress.record(rating, now);
+        progress.save(questionProgress);
+        return round.review(itemId, rating, cleanNote, now, nextDueAt);
+    }
+
+    @Transactional
+    public PracticeRound abandon(UUID roundId) {
+        PracticeRound round = lockAndLoad(roundId);
+        round.abandon(clock.instant());
+        return round;
+    }
+
+    /** The lock comes first. Only then are the items read, so a waiting request sees what the first one saved. */
+    private PracticeRound lockAndLoad(UUID id) {
+        rounds.lock(id);
+        return get(id);
     }
 }
