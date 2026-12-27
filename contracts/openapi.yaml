@@ -1,0 +1,289 @@
+openapi: 3.1.0
+info:
+  title: Interviewtrainer API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080/api/v1
+
+paths:
+  /topics:
+    get:
+      responses:
+        "200":
+          description: Topics in their own order
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/TopicView" } }
+
+  /rounds/preview:
+    post:
+      requestBody: { $ref: "#/components/requestBodies/RoundRequest" }
+      responses:
+        "200":
+          description: How many questions match, without starting a round
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PreviewView" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rounds:
+    post:
+      requestBody: { $ref: "#/components/requestBodies/RoundRequest" }
+      responses:
+        "201": { $ref: "#/components/responses/Round" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rounds/active:
+    get:
+      responses:
+        "200": { $ref: "#/components/responses/Round" }
+        "204": { description: No active round }
+
+  /rounds/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get:
+      responses:
+        "200": { $ref: "#/components/responses/Round" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rounds/{id}/items/{itemId}/reveal:
+    parameters: [{ $ref: "#/components/parameters/id" }, { $ref: "#/components/parameters/itemId" }]
+    put:
+      description: Opens the explanation. Safe to repeat.
+      responses:
+        "200":
+          description: The item with its explanation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemView" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rounds/{id}/items/{itemId}/review:
+    parameters: [{ $ref: "#/components/parameters/id" }, { $ref: "#/components/parameters/itemId" }]
+    put:
+      description: Saves the rating. Sending exactly the same review again returns the stored one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewRequest" }
+      responses:
+        "200":
+          description: The stored review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewView" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rounds/{id}/abandon:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      responses:
+        "200": { $ref: "#/components/responses/Round" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rounds/{id}/result:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get:
+      responses:
+        "200":
+          description: The outcome of an ended round
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoundResultView" }
+        default: { $ref: "#/components/responses/Problem" }
+
+components:
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+
+  requestBodies:
+    RoundRequest:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/RoundRequest" }
+
+  responses:
+    Round:
+      description: The round with only its current question
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/RoundView" }
+    Problem:
+      description: Something went wrong
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    RoundMode: { type: string, enum: [MIXED, DUE, WEAK, RANDOM, RETRY] }
+    RoundStatus: { type: string, enum: [ACTIVE, COMPLETED, ABANDONED] }
+    Rating: { type: string, enum: [AGAIN, HARD, GOOD, EASY] }
+    Difficulty: { type: string, enum: [UNSPECIFIED, BASIC, INTERMEDIATE, ADVANCED] }
+
+    TopicView:
+      type: object
+      required: [id, slug, name, activeQuestionCount]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        activeQuestionCount: { type: integer }
+
+    RoundRequest:
+      type: object
+      required: [mode, size]
+      properties:
+        mode: { $ref: "#/components/schemas/RoundMode" }
+        size: { type: integer, minimum: 1, maximum: 50 }
+        topicIds: { type: array, items: { type: string, format: uuid } }
+        tags: { type: array, items: { type: string } }
+        difficulties: { type: array, items: { $ref: "#/components/schemas/Difficulty" } }
+        favoriteOnly: { type: boolean }
+        sourceRoundId:
+          type: string
+          format: uuid
+          description: Required for RETRY, not allowed for other modes
+
+    PreviewView:
+      type: object
+      required: [eligibleCount, actualSize]
+      properties:
+        eligibleCount: { type: integer }
+        actualSize: { type: integer }
+
+    RoundView:
+      type: object
+      required: [id, mode, status, size, reviewedCount, currentItem]
+      properties:
+        id: { type: string, format: uuid }
+        mode: { $ref: "#/components/schemas/RoundMode" }
+        status: { $ref: "#/components/schemas/RoundStatus" }
+        size: { type: integer }
+        reviewedCount: { type: integer }
+        currentItem:
+          description: Null when the round has ended
+          oneOf: [{ $ref: "#/components/schemas/ItemView" }, { type: "null" }]
+
+    ItemView:
+      type: object
+      required: [id, questionId, position, topicName, prompt, hint, revealedAt, explanation]
+      properties:
+        id: { type: string, format: uuid }
+        questionId: { type: string, format: uuid }
+        position: { type: integer }
+        topicName: { type: string }
+        prompt: { type: string }
+        hint: { type: string }
+        revealedAt: { type: [string, "null"], format: date-time }
+        explanation:
+          description: Null until the candidate opens it
+          oneOf: [{ $ref: "#/components/schemas/ExplanationView" }, { type: "null" }]
+
+    ExplanationView:
+      type: object
+      required: [blocks, diagram, sourceUrl]
+      properties:
+        blocks: { type: array, items: { $ref: "#/components/schemas/AnswerBlock" } }
+        diagram:
+          oneOf: [{ $ref: "#/components/schemas/Diagram" }, { type: "null" }]
+        sourceUrl: { type: [string, "null"] }
+
+    AnswerBlock:
+      type: object
+      required: [kind, text]
+      properties:
+        kind: { type: string, enum: [term, difference, heading, text, bullet, code, note, flow] }
+        text: { type: string }
+        label: { type: string }
+        language: { type: string }
+
+    Diagram:
+      type: object
+      required: [nodes, edges]
+      properties:
+        nodes: { type: array, items: { $ref: "#/components/schemas/Node" } }
+        edges: { type: array, items: { $ref: "#/components/schemas/Edge" } }
+
+    Node:
+      type: object
+      required: [id, x, y, title, subtitle, type]
+      properties:
+        id: { type: string }
+        x: { type: integer }
+        y: { type: integer }
+        title: { type: string }
+        subtitle: { type: string }
+        type: { type: string }
+
+    Edge:
+      type: object
+      required: [source, target, label, asyncEdge]
+      properties:
+        source: { type: string }
+        target: { type: string }
+        label: { type: string }
+        asyncEdge: { type: boolean }
+
+    ReviewRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating: { $ref: "#/components/schemas/Rating" }
+        note: { type: [string, "null"], maxLength: 2000 }
+
+    ReviewView:
+      type: object
+      required: [itemId, rating, note, reviewedAt, nextDueAt]
+      properties:
+        itemId: { type: string, format: uuid }
+        rating: { $ref: "#/components/schemas/Rating" }
+        note: { type: [string, "null"] }
+        reviewedAt: { type: string, format: date-time }
+        nextDueAt: { type: string, format: date-time }
+
+    RoundResultView:
+      type: object
+      required: [id, mode, status, size, startedAt, endedAt, counts, items]
+      properties:
+        id: { type: string, format: uuid }
+        mode: { $ref: "#/components/schemas/RoundMode" }
+        status: { $ref: "#/components/schemas/RoundStatus" }
+        size: { type: integer }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time }
+        counts:
+          type: object
+          required: [AGAIN, HARD, GOOD, EASY]
+          properties:
+            AGAIN: { type: integer }
+            HARD: { type: integer }
+            GOOD: { type: integer }
+            EASY: { type: integer }
+        items: { type: array, items: { $ref: "#/components/schemas/ReviewedItemView" } }
+
+    ReviewedItemView:
+      type: object
+      required: [itemId, questionId, position, topicName, prompt, rating, note, nextDueAt]
+      properties:
+        itemId: { type: string, format: uuid }
+        questionId: { type: string, format: uuid }
+        position: { type: integer }
+        topicName: { type: string }
+        prompt: { type: string }
+        rating: { $ref: "#/components/schemas/Rating" }
+        note: { type: [string, "null"] }
+        nextDueAt: { type: string, format: date-time }
+
+    Problem:
+      type: object
+      required: [status, title]
+      properties:
+        status: { type: integer }
+        title: { type: string }
+        detail: { type: string }
+        code: { type: string }
+        activeRoundId: { type: string, format: uuid }
+        fieldErrors: { type: object, additionalProperties: { type: string } }
