@@ -3,6 +3,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { QuestionCard } from "~/features/practice/question-card";
 import { messageFor, roundQuery } from "~/features/practice/queries";
+import { PROGRESS_KEY } from "~/features/progress/queries";
 import { abandonRound, revealItem, reviewItem } from "~/server/practice.functions";
 import type { Rating, Result, Round } from "~/shared/api";
 import { Tally } from "~/shared/tally";
@@ -42,6 +43,7 @@ function RoundPage() {
       reviewItem({ data: { roundId, ...input } }),
     onSuccess: async (result) => {
       if (!result.ok) return;
+      void queryClient.invalidateQueries({ queryKey: PROGRESS_KEY });
       if (result.data.status === "ACTIVE") setRound(result.data);
       else await navigate({ to: "/rounds/$roundId/result", params: { roundId } });
     },

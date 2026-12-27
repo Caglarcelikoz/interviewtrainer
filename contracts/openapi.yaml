@@ -120,6 +120,33 @@ paths:
               schema: { $ref: "#/components/schemas/RoundResultView" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /progress/summary:
+    get:
+      responses:
+        "200":
+          description: Totals for the home page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProgressSummaryView" }
+
+  /progress/topics:
+    get:
+      responses:
+        "200":
+          description: Coverage and mastery of every topic
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/TopicProgressView" } }
+
+  /progress/questions:
+    get:
+      responses:
+        "200":
+          description: Where the candidate stands with every question that was reviewed
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/QuestionProgress" } }
+
 components:
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -365,6 +392,70 @@ components:
         prompt: { type: string }
         rating: { $ref: "#/components/schemas/Rating" }
         note: { type: [string, "null"] }
+        nextDueAt: { type: string, format: date-time }
+
+    ProgressSummaryView:
+      type: object
+      required: [active, practiced, dueNow, weak, attention, planned, recentRounds]
+      properties:
+        active: { type: integer }
+        practiced: { type: integer }
+        dueNow: { type: integer }
+        weak: { type: integer }
+        attention: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/TopicProgressView" } }
+        planned: { type: array, items: { $ref: "#/components/schemas/PlannedDay" } }
+        recentRounds: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/RecentRound" } }
+
+    TopicProgressView:
+      type: object
+      required: [topicId, name, active, practiced, dueNow, weak, masteryPercent, counts]
+      properties:
+        topicId: { type: string, format: uuid }
+        name: { type: string }
+        active: { type: integer }
+        practiced: { type: integer }
+        dueNow: { type: integer }
+        weak: { type: integer }
+        masteryPercent: { type: [number, "null"], description: Null when nothing is practised yet }
+        counts:
+          type: object
+          required: [AGAIN, HARD, GOOD, EASY]
+          properties:
+            AGAIN: { type: integer }
+            HARD: { type: integer }
+            GOOD: { type: integer }
+            EASY: { type: integer }
+
+    PlannedDay:
+      type: object
+      required: [day, count]
+      properties:
+        day: { type: string, format: date }
+        count: { type: integer }
+
+    RecentRound:
+      type: object
+      required: [id, endedAt, size, counts]
+      properties:
+        id: { type: string, format: uuid }
+        endedAt: { type: string, format: date-time }
+        size: { type: integer }
+        counts:
+          type: object
+          required: [AGAIN, HARD, GOOD, EASY]
+          properties:
+            AGAIN: { type: integer }
+            HARD: { type: integer }
+            GOOD: { type: integer }
+            EASY: { type: integer }
+
+    QuestionProgress:
+      type: object
+      required: [questionId, lastRating, attempts, nextDueAt]
+      properties:
+        questionId: { type: string, format: uuid }
+        lastRating: { $ref: "#/components/schemas/Rating" }
+        attempts: { type: integer }
         nextDueAt: { type: string, format: date-time }
 
     Problem:

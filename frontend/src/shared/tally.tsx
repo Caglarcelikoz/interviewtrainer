@@ -3,6 +3,8 @@ type TallyProps = {
   /** How many strokes are drawn. The others stay faint. */
   done?: number;
   color?: string;
+  /** How many of the drawn strokes are red. They come first. */
+  weak?: number;
   label: string;
 };
 
@@ -24,7 +26,7 @@ function strokePath(index: number) {
 }
 
 /** Counts the way you do on a whiteboard: four strokes and a fifth across. */
-export function Tally({ total, done = total, color = "currentColor", label }: TallyProps) {
+export function Tally({ total, done = total, color = "currentColor", weak = 0, label }: TallyProps) {
   const groups = Math.ceil(total / 5);
   const width = Math.max(groups * GROUP_WIDTH - 4, 8);
   return (
@@ -43,7 +45,7 @@ export function Tally({ total, done = total, color = "currentColor", label }: Ta
           key={`${index}-${index < done}`}
           d={strokePath(index)}
           pathLength={1}
-          stroke={index < done ? color : "var(--color-faint)"}
+          stroke={index < weak ? "var(--color-marker-red)" : index < done ? color : "var(--color-faint)"}
           className={index < done ? "draw" : undefined}
         />
       ))}

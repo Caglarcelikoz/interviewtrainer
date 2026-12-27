@@ -1,17 +1,27 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type MouseEvent, useId } from "react";
-import type { QuestionRow } from "~/shared/api";
+import { ratingOf } from "~/features/practice/ratings";
+import type { QuestionProgress, QuestionRow } from "~/shared/api";
 import { Explanation } from "~/shared/explanation";
+import { formatMoment } from "~/shared/format";
 import { questionQuery } from "./queries";
 
-type QuestionRowItemProps = { question: QuestionRow; showTopic: boolean; open: boolean; onToggle: () => void };
+type QuestionRowItemProps = {
+  question: QuestionRow;
+  /** Missing for a question that was never reviewed. */
+  progress?: QuestionProgress;
+  showTopic: boolean;
+  open: boolean;
+  onToggle: () => void;
+};
 
 /** A question whose answer unfolds inside the list. */
-export function QuestionRowItem({ question, showTopic, open, onToggle }: QuestionRowItemProps) {
+export function QuestionRowItem({ question, progress, showTopic, open, onToggle }: QuestionRowItemProps) {
   const answerId = useId();
   const queryClient = useQueryClient();
   const prepare = () => void queryClient.prefetchQuery(questionQuery(question.id));
+  const rating = progress && ratingOf(progress.lastRating);
   return (
     <li className="border-b border-line">
       <button
@@ -25,6 +35,7 @@ export function QuestionRowItem({ question, showTopic, open, onToggle }: Questio
       >
         <span className="question-prompt">{question.prompt}</span>
         {showTopic && <span className="hidden text-soft sm:inline">{question.topicName}</span>}
+        {rating && <span style={{ color: rating.color }}>{rating.label}</span>}
         <svg viewBox="0 0 14 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M1.5 1.5 7 7.2 12.5 1.5" />
         </svg>
@@ -32,6 +43,11 @@ export function QuestionRowItem({ question, showTopic, open, onToggle }: Questio
       {open && (
         <div id={answerId} className="quick-answer">
           <QuickAnswer questionId={question.id} />
+          {progress && (
+            <p className="mt-4 text-soft">
+              {progress.attempts} keer geoefend, opnieuw vanaf {formatMoment(progress.nextDueAt)}
+            </p>
+          )}
         </div>
       )}
     </li>

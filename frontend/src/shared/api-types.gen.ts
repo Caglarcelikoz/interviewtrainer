@@ -415,6 +415,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/progress/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Totals for the home page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProgressSummaryView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/progress/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Coverage and mastery of every topic */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicProgressView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/progress/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the candidate stands with every question that was reviewed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionProgress"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -595,6 +700,58 @@ export interface components {
             prompt: string;
             rating: components["schemas"]["Rating"];
             note: string | null;
+            /** Format: date-time */
+            nextDueAt: string;
+        };
+        ProgressSummaryView: {
+            active: number;
+            practiced: number;
+            dueNow: number;
+            weak: number;
+            attention: components["schemas"]["TopicProgressView"][];
+            planned: components["schemas"]["PlannedDay"][];
+            recentRounds: components["schemas"]["RecentRound"][];
+        };
+        TopicProgressView: {
+            /** Format: uuid */
+            topicId: string;
+            name: string;
+            active: number;
+            practiced: number;
+            dueNow: number;
+            weak: number;
+            /** @description Null when nothing is practised yet */
+            masteryPercent: number | null;
+            counts: {
+                AGAIN: number;
+                HARD: number;
+                GOOD: number;
+                EASY: number;
+            };
+        };
+        PlannedDay: {
+            /** Format: date */
+            day: string;
+            count: number;
+        };
+        RecentRound: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            endedAt: string;
+            size: number;
+            counts: {
+                AGAIN: number;
+                HARD: number;
+                GOOD: number;
+                EASY: number;
+            };
+        };
+        QuestionProgress: {
+            /** Format: uuid */
+            questionId: string;
+            lastRating: components["schemas"]["Rating"];
+            attempts: number;
             /** Format: date-time */
             nextDueAt: string;
         };

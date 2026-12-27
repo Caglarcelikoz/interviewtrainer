@@ -1,4 +1,4 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import { QuestionRowItem } from "~/features/catalog/question-row-item";
 import { moveBetweenRows } from "~/features/catalog/row-keys";
 import { SearchField } from "~/features/catalog/search-field";
 import { useSearchHighlight } from "~/features/catalog/use-search-highlight";
+import { questionProgressQuery } from "~/features/progress/queries";
 import type { QuestionRow } from "~/shared/api";
 
 const DEFAULTS = { q: "", page: 1 };
@@ -23,7 +24,12 @@ export const Route = createFileRoute("/questions/")({
   search: { middlewares: [stripSearchParams(DEFAULTS)] },
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, deps }) =>
-    Promise.all([queryClient.ensureQueryData(topicsQuery), queryClient.ensureQueryData(questionsQuery(deps))]),
+    Promise.all([
+      queryClient.ensureQueryData(topicsQuery),
+      queryClient.ensureQueryData(questionsQuery(deps)),
+      // Looking something up has to work without the progress too, and a prefetch never fails.
+      queryClient.prefetchQuery(questionProgressQuery),
+    ]),
   component: QuestionListPage,
 });
 
@@ -32,6 +38,8 @@ function QuestionListPage() {
   const navigate = Route.useNavigate();
   const { data: topics } = useSuspenseQuery(topicsQuery);
   const { data: result } = useSuspenseQuery(questionsQuery(selection));
+  const { data: progress = [] } = useQuery(questionProgressQuery);
+  const progressOf = new Map(progress.map((entry) => [entry.questionId, entry]));
   const topic = topics.find(({ id }) => id === selection.topicId);
   const total = topics.reduce((sum, { activeQuestionCount }) => sum + activeQuestionCount, 0);
   const pageCount = Math.max(1, Math.ceil(result.totalElements / result.size));
@@ -134,6 +142,7 @@ function QuestionListPage() {
                       <QuestionRowItem
                         key={question.id}
                         question={question}
+                        progress={progressOf.get(question.id)}
                         showTopic={!topic && !topicName}
                         open={isOpen(question.id)}
                         onToggle={() => toggle(question.id)}

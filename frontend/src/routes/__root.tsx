@@ -33,7 +33,7 @@ function RootDocument() {
           <Link to="/" className="text-lg font-semibold">
             Interviewtrainer
           </Link>
-          <nav aria-label="Hoofdmenu" className="flex gap-5">
+          <nav aria-label="Hoofdmenu" className="flex flex-wrap gap-x-3 gap-y-1 sm:gap-x-5">
             <Link to="/practice" className="link" activeProps={{ "aria-current": "page" }}>
               Oefenen
             </Link>
@@ -42,6 +42,9 @@ function RootDocument() {
             </Link>
             <Link to="/system-design" className="link" activeProps={{ "aria-current": "page" }}>
               System design
+            </Link>
+            <Link to="/progress" className="link" activeProps={{ "aria-current": "page" }}>
+              Voortgang
             </Link>
           </nav>
         </header>

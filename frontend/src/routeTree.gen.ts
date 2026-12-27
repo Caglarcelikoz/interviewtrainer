@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PracticeRouteImport } from './routes/practice'
+import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as QuestionsIndexRouteImport } from './routes/questions.index'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
 import { Route as SystemDesignIndexRouteImport } from './routes/system-design.index'
@@ -27,6 +28,11 @@ const IndexRoute = IndexRouteImport.update({
 const PracticeRoute = PracticeRouteImport.update({
   id: '/practice',
   path: '/practice',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgressRoute = ProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuestionsIndexRoute = QuestionsIndexRouteImport.update({
@@ -68,6 +74,7 @@ const SystemDesignOefenenKeyRoute = SystemDesignOefenenKeyRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/progress': typeof ProgressRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions/': typeof QuestionsIndexRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/progress': typeof ProgressRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions': typeof QuestionsIndexRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/progress': typeof ProgressRoute
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions/': typeof QuestionsIndexRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/practice'
+    | '/progress'
     | '/questions/$questionId'
     | '/system-design/basis'
     | '/questions/'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/practice'
+    | '/progress'
     | '/questions/$questionId'
     | '/system-design/basis'
     | '/questions'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/practice'
+    | '/progress'
     | '/questions/$questionId'
     | '/system-design/basis'
     | '/questions/'
@@ -138,6 +150,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PracticeRoute: typeof PracticeRoute
+  ProgressRoute: typeof ProgressRoute
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
   SystemDesignBasisRoute: typeof SystemDesignBasisRoute
   QuestionsIndexRoute: typeof QuestionsIndexRoute
@@ -161,6 +174,13 @@ declare module '@tanstack/react-router' {
       path: '/practice'
       fullPath: '/practice'
       preLoaderRoute: typeof PracticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/progress': {
+      id: '/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof ProgressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/questions/': {
@@ -218,6 +238,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PracticeRoute: PracticeRoute,
+  ProgressRoute: ProgressRoute,
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
   SystemDesignBasisRoute: SystemDesignBasisRoute,
   QuestionsIndexRoute: QuestionsIndexRoute,
