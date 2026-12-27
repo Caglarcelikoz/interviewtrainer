@@ -22,8 +22,13 @@ function QuestionPage() {
         <h1 className="title">{question.prompt}</h1>
         <p className="marker mt-4">{question.hint}</p>
       </div>
+      {question.diagram?.steps && (
+        <Link to="/system-design/oefenen/$key" params={{ key: question.id }} className="button mt-6">
+          Ontwerp het eerst zelf
+        </Link>
+      )}
       <div className="mt-10">
-        <Explanation explanation={question} />
+        <Explanation key={question.id} explanation={question} />
       </div>
     </article>
   );

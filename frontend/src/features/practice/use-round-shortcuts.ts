@@ -11,6 +11,8 @@ export function useRoundShortcuts({ onHint, onReveal, onRate }: Actions) {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target as HTMLElement;
     if (target.closest("input, textarea, select, [contenteditable]")) return;
+    // The rating buttons are out of reach behind an enlarged diagram.
+    if (document.querySelector("dialog[open]")) return;
 
     if (event.key.toLowerCase() === "h") onHint();
     // Space already activates buttons and links, and scrolls a focused code block.

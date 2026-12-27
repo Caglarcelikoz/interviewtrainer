@@ -1,5 +1,8 @@
-import type { AnswerBlock, Explanation as ExplanationData } from "./api";
+import { useState } from "react";
+import type { AnswerBlock, Diagram, Explanation as ExplanationData } from "./api";
 import { ArchitectureDiagram } from "./diagram/architecture-diagram";
+import { framesOf } from "./diagram/frames";
+import { StepBoard } from "./diagram/step-board";
 
 /** Neighbouring terms and bullets belong in one list. */
 function groupBlocks(blocks: AnswerBlock[]): AnswerBlock[][] {
@@ -17,10 +20,13 @@ function groupBlocks(blocks: AnswerBlock[]): AnswerBlock[][] {
 export function Explanation({ explanation }: { explanation: ExplanationData }) {
   return (
     <div className="space-y-5">
+      {explanation.diagram?.steps && <CaseWalkthrough diagram={explanation.diagram} />}
       {groupBlocks(explanation.blocks).map((group, index) => (
         <BlockGroup key={index} blocks={group} />
       ))}
-      {explanation.diagram && <ArchitectureDiagram diagram={explanation.diagram} label="Schema van de oplossing" />}
+      {explanation.diagram && !explanation.diagram.steps && (
+        <ArchitectureDiagram diagram={explanation.diagram} label="Schema van de oplossing" />
+      )}
       {explanation.sourceUrl && (
         <p>
           <a href={explanation.sourceUrl} target="_blank" rel="noreferrer" className="link">
@@ -28,6 +34,15 @@ export function Explanation({ explanation }: { explanation: ExplanationData }) {
           </a>
         </p>
       )}
+    </div>
+  );
+}
+
+function CaseWalkthrough({ diagram }: { diagram: Diagram }) {
+  const [step, setStep] = useState(1);
+  return (
+    <div className="pb-8">
+      <StepBoard name="Ontwerp" frames={framesOf(diagram)} step={step} onStepChange={setStep} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Item, Rating } from "~/shared/api";
 import { Explanation } from "~/shared/explanation";
 import { RATINGS } from "./ratings";
@@ -9,12 +9,14 @@ type QuestionCardProps = {
   /** True while a request is running. */
   busy: boolean;
   error: string | null;
+  /** Extra choice next to the buttons, before the explanation is open. */
+  designLink?: ReactNode;
   onReveal: () => void;
   onRate: (rating: Rating, note: string) => void;
 };
 
 /** Give it a new key for every question, so the hint and the note start empty. */
-export function QuestionCard({ item, busy, error, onReveal, onRate }: QuestionCardProps) {
+export function QuestionCard({ item, busy, error, designLink, onReveal, onRate }: QuestionCardProps) {
   const [hintOpen, setHintOpen] = useState(false);
   const [note, setNote] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -64,6 +66,7 @@ export function QuestionCard({ item, busy, error, onReveal, onRate }: QuestionCa
                 Hint <kbd>H</kbd>
               </button>
             )}
+            {designLink}
           </div>
         </>
       )}

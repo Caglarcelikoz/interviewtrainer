@@ -24,15 +24,20 @@ type ArchitectureDiagramProps = {
   /** Short description for people who cannot see the drawing. The connections are also listed as text. */
   label: string;
   newNodeIds?: string[];
+  /** Leaves the other blocks and their lines out, but keeps their space. Everything is visible by default. */
+  visibleIds?: string[];
 };
 
 /**
  * Draws any architecture of the app. Blocks with the same id move to their new place when the diagram changes,
  * and lines that are new or take another route draw themselves again.
  */
-export function ArchitectureDiagram({ diagram, label, newNodeIds = [] }: ArchitectureDiagramProps) {
+export function ArchitectureDiagram({ diagram, label, newNodeIds = [], visibleIds }: ArchitectureDiagramProps) {
   const layout = useMemo(() => layoutDiagram(diagram), [diagram]);
   const id = useId();
+  const isVisible = (nodeId: string) => !visibleIds || visibleIds.includes(nodeId);
+  const nodes = diagram.nodes.filter((node) => isVisible(node.id));
+  const edges = layout.edges.filter(({ edge }) => isVisible(edge.source) && isVisible(edge.target));
   return (
     <figure>
       <div className="diagram-scroll" tabIndex={0} role="region" aria-label="Schema, schuif opzij om alles te zien">
@@ -49,7 +54,7 @@ export function ArchitectureDiagram({ diagram, label, newNodeIds = [] }: Archite
             <ArrowHead id={`${id}-direct`} color="var(--color-direct)" />
             <ArrowHead id={`${id}-async`} color="var(--color-async)" />
           </defs>
-          {layout.edges.map((placed) => (
+          {edges.map((placed) => (
             <EdgeLine
               key={`${placed.edge.source}-${placed.edge.target}-${placed.path}`}
               placed={placed}
@@ -58,10 +63,10 @@ export function ArchitectureDiagram({ diagram, label, newNodeIds = [] }: Archite
               height={layout.height}
             />
           ))}
-          {diagram.nodes.map((node) => (
+          {nodes.map((node) => (
             <NodeBox key={node.id} node={node} isNew={newNodeIds.includes(node.id)} />
           ))}
-          {layout.edges.map(({ edge, label, path }) => (
+          {edges.map(({ edge, label, path }) => (
             <text
               key={`${edge.source}-${edge.target}-${path}`}
               className="diagram-label"
@@ -76,7 +81,7 @@ export function ArchitectureDiagram({ diagram, label, newNodeIds = [] }: Archite
       </div>
       <figcaption>
         <Legend highlightsNew={newNodeIds.length > 0} />
-        <Connections diagram={diagram} />
+        <Connections nodes={nodes} edges={edges.map(({ edge }) => edge)} />
       </figcaption>
     </figure>
   );
@@ -151,13 +156,13 @@ function Legend({ highlightsNew }: { highlightsNew: boolean }) {
   );
 }
 
-function Connections({ diagram }: { diagram: Diagram }) {
-  const titles = new Map(diagram.nodes.map((node) => [node.id, node.title]));
+function Connections({ nodes, edges }: Pick<Diagram, "nodes" | "edges">) {
+  const titles = new Map(nodes.map((node) => [node.id, node.title]));
   return (
     <details className="mt-3">
-      <summary className="cursor-pointer font-semibold">Verbindingen als tekst ({diagram.edges.length})</summary>
+      <summary className="cursor-pointer font-semibold">Verbindingen als tekst ({edges.length})</summary>
       <ul className="mt-3 list-disc space-y-1 pl-5">
-        {diagram.edges.map((edge) => (
+        {edges.map((edge) => (
           <li key={`${edge.source}-${edge.target}`}>
             {titles.get(edge.source)} → {titles.get(edge.target)}: {edge.label}
             {edge.asyncEdge && " (op de achtergrond)"}

@@ -4,13 +4,15 @@ import type { Diagram } from "~/shared/api";
 import lesson from "~/features/system-design/base-diagram.json";
 import { BOX, type Label, layoutDiagram } from "./layout";
 
-const cases: [string, Diagram][] = readFileSync("../seed/sample/questions.jsonl", "utf8")
+type Drawing = Pick<Diagram, "nodes" | "edges">;
+
+const cases: [string, Drawing][] = readFileSync("../seed/sample/questions.jsonl", "utf8")
   .split("\n")
   .filter(Boolean)
   .map((line) => JSON.parse(line) as { key: string; diagram?: Diagram })
   .flatMap(({ key, diagram }) => (diagram ? [[key, diagram] as [string, Diagram]] : []));
 
-const steps = lesson.steps.map((step, index): [string, Diagram] => [`step ${index + 1}`, step.diagram]);
+const steps = lesson.steps.map((step, index): [string, Drawing] => [`step ${index + 1}`, step.diagram]);
 
 type Box = { left: number; right: number; top: number; bottom: number };
 

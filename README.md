@@ -2,7 +2,7 @@
 
 A personal trainer for technical interviews: answer out loud, compare with an explanation, and see difficult questions again later. It also teaches system design on an interactive whiteboard.
 
-**Status:** early development. You can practise a full round, search and read all questions, and build up a system design diagram in five steps. Design cases, progress and question management follow.
+**Status:** early development. You can practise a full round, search and read all questions, build up system designs step by step, and design twelve classic cases yourself. Progress and question management follow.
 
 Built with Spring Boot, PostgreSQL and TanStack Start. The interface is in Dutch; code and documentation are in English.
 
@@ -28,7 +28,7 @@ cd frontend && npm install && npm run dev
 
 Open http://localhost:3000.
 
-The first start fills the database with the sample questions. Later starts only add new ones and never change existing questions.
+The first start fills the database with the sample questions. Later starts only add what is missing and never overwrite your changes.
 
 | Setting | Default | Purpose |
 |---|---|---|

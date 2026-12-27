@@ -15,7 +15,7 @@ export type Label = Point & { anchor: "start" | "middle" | "end"; rotated: boole
 export type PlacedEdge = { edge: Edge; points: Point[]; path: string; label: Label };
 
 /** Decides where every line and label goes. Boxes stand in a grid, lines use the free strips between them. */
-export function layoutDiagram({ nodes, edges }: Diagram) {
+export function layoutDiagram({ nodes, edges }: Pick<Diagram, "nodes" | "edges">) {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const routes = edges.map((edge) => {
     const points = route(byId.get(edge.source)!, byId.get(edge.target)!, nodes);

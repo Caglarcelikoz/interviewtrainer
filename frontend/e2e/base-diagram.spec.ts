@@ -56,7 +56,7 @@ test("goes on to a classic case with its diagram", async ({ page }) => {
   await expect(page.getByText("12 vragen beschikbaar.")).toBeVisible();
   await page.getByRole("button", { name: "Start de ronde" }).click();
   await page.getByRole("button", { name: /Toon uitleg/ }).click();
-  await expect(page.getByRole("img", { name: "Schema van de oplossing" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Ontwerp, stap 1/ })).toBeVisible();
   await page.getByRole("button", { name: /Goed/ }).click();
   await expect(page).toHaveURL(/\/result$/);
 });

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { QuestionCard } from "~/features/practice/question-card";
 import { messageFor, roundQuery } from "~/features/practice/queries";
@@ -99,6 +99,18 @@ function RoundPage() {
         item={item}
         busy={reveal.isPending || review.isPending}
         error={errorOf(review) ?? errorOf(reveal)}
+        designLink={
+          item.designExercise && (
+            <Link
+              to="/system-design/oefenen/$key"
+              params={{ key: item.questionId }}
+              search={{ round: roundId }}
+              className="button"
+            >
+              Ontwerp zelf
+            </Link>
+          )
+        }
         onReveal={() => reveal.mutate(item.id)}
         onRate={(rating, note) => review.mutate({ itemId: item.id, rating, note })}
       />

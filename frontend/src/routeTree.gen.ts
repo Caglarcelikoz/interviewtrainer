@@ -13,9 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as QuestionsIndexRouteImport } from './routes/questions.index'
 import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
+import { Route as SystemDesignIndexRouteImport } from './routes/system-design.index'
 import { Route as SystemDesignBasisRouteImport } from './routes/system-design.basis'
 import { Route as RoundsRoundIdIndexRouteImport } from './routes/rounds.$roundId.index'
 import { Route as RoundsRoundIdResultRouteImport } from './routes/rounds.$roundId.result'
+import { Route as SystemDesignOefenenKeyRouteImport } from './routes/system-design.oefenen.$key'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -37,6 +39,11 @@ const QuestionsQuestionIdRoute = QuestionsQuestionIdRouteImport.update({
   path: '/questions/$questionId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SystemDesignIndexRoute = SystemDesignIndexRouteImport.update({
+  id: '/system-design/',
+  path: '/system-design/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SystemDesignBasisRoute = SystemDesignBasisRouteImport.update({
   id: '/system-design/basis',
   path: '/system-design/basis',
@@ -52,6 +59,11 @@ const RoundsRoundIdResultRoute = RoundsRoundIdResultRouteImport.update({
   path: '/rounds/$roundId/result',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SystemDesignOefenenKeyRoute = SystemDesignOefenenKeyRouteImport.update({
+  id: '/system-design/oefenen/$key',
+  path: '/system-design/oefenen/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -59,7 +71,9 @@ export interface FileRoutesByFullPath {
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions/': typeof QuestionsIndexRoute
+  '/system-design/': typeof SystemDesignIndexRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
+  '/system-design/oefenen/$key': typeof SystemDesignOefenenKeyRoute
   '/rounds/$roundId/': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -68,7 +82,9 @@ export interface FileRoutesByTo {
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions': typeof QuestionsIndexRoute
+  '/system-design': typeof SystemDesignIndexRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
+  '/system-design/oefenen/$key': typeof SystemDesignOefenenKeyRoute
   '/rounds/$roundId': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRoutesById {
@@ -78,7 +94,9 @@ export interface FileRoutesById {
   '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions/': typeof QuestionsIndexRoute
+  '/system-design/': typeof SystemDesignIndexRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
+  '/system-design/oefenen/$key': typeof SystemDesignOefenenKeyRoute
   '/rounds/$roundId/': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -89,7 +107,9 @@ export interface FileRouteTypes {
     | '/questions/$questionId'
     | '/system-design/basis'
     | '/questions/'
+    | '/system-design/'
     | '/rounds/$roundId/result'
+    | '/system-design/oefenen/$key'
     | '/rounds/$roundId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -98,7 +118,9 @@ export interface FileRouteTypes {
     | '/questions/$questionId'
     | '/system-design/basis'
     | '/questions'
+    | '/system-design'
     | '/rounds/$roundId/result'
+    | '/system-design/oefenen/$key'
     | '/rounds/$roundId'
   id:
     | '__root__'
@@ -107,7 +129,9 @@ export interface FileRouteTypes {
     | '/questions/$questionId'
     | '/system-design/basis'
     | '/questions/'
+    | '/system-design/'
     | '/rounds/$roundId/result'
+    | '/system-design/oefenen/$key'
     | '/rounds/$roundId/'
   fileRoutesById: FileRoutesById
 }
@@ -117,7 +141,9 @@ export interface RootRouteChildren {
   QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
   SystemDesignBasisRoute: typeof SystemDesignBasisRoute
   QuestionsIndexRoute: typeof QuestionsIndexRoute
+  SystemDesignIndexRoute: typeof SystemDesignIndexRoute
   RoundsRoundIdResultRoute: typeof RoundsRoundIdResultRoute
+  SystemDesignOefenenKeyRoute: typeof SystemDesignOefenenKeyRoute
   RoundsRoundIdIndexRoute: typeof RoundsRoundIdIndexRoute
 }
 
@@ -151,6 +177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuestionsQuestionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/system-design/': {
+      id: '/system-design/'
+      path: '/system-design'
+      fullPath: '/system-design/'
+      preLoaderRoute: typeof SystemDesignIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/system-design/basis': {
       id: '/system-design/basis'
       path: '/system-design/basis'
@@ -172,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RoundsRoundIdResultRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/system-design/oefenen/$key': {
+      id: '/system-design/oefenen/$key'
+      path: '/system-design/oefenen/$key'
+      fullPath: '/system-design/oefenen/$key'
+      preLoaderRoute: typeof SystemDesignOefenenKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -181,7 +221,9 @@ const rootRouteChildren: RootRouteChildren = {
   QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
   SystemDesignBasisRoute: SystemDesignBasisRoute,
   QuestionsIndexRoute: QuestionsIndexRoute,
+  SystemDesignIndexRoute: SystemDesignIndexRoute,
   RoundsRoundIdResultRoute: RoundsRoundIdResultRoute,
+  SystemDesignOefenenKeyRoute: SystemDesignOefenenKeyRoute,
   RoundsRoundIdIndexRoute: RoundsRoundIdIndexRoute,
 }
 export const routeTree = rootRouteImport

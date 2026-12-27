@@ -1,14 +1,25 @@
-import type { Diagram } from "~/shared/api";
+import type { Decision, Frame } from "~/shared/diagram/frames";
 import lesson from "./base-diagram.json";
 
-export type Step = { title: string; explanation: string; diagram: Diagram };
+type LessonStep = {
+  title: string;
+  explanation: string;
+  decision: Decision | null;
+  diagram: Pick<Frame["diagram"], "nodes" | "edges">;
+};
 
-export const STEPS: Step[] = lesson.steps;
+const steps: LessonStep[] = lesson.steps;
 
-/** The blocks that were not there in the previous step. The first step has nothing to compare with. */
-export function newNodes(step: number) {
-  const previous = STEPS[step - 2];
-  if (!previous) return [];
-  const known = new Set(previous.diagram.nodes.map((node) => node.id));
-  return STEPS[step - 1]!.diagram.nodes.filter((node) => !known.has(node.id));
-}
+/** In the base diagram blocks change place between steps, so every step has its own complete drawing. */
+export const BASE_FRAMES: Frame[] = steps.map(({ title, explanation, decision, diagram }, index) => {
+  const known = new Set(steps[index - 1]?.diagram.nodes.map((node) => node.id));
+  return {
+    title,
+    question: null,
+    explanation,
+    decision,
+    diagram: { ...diagram, steps: null },
+    visibleIds: diagram.nodes.map((node) => node.id),
+    added: index === 0 ? [] : diagram.nodes.filter((node) => !known.has(node.id)),
+  };
+});

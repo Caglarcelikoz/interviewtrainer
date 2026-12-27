@@ -244,6 +244,18 @@
     text-underline-offset: 0.25em;
   }
 
+  .option {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    text-align: left;
+  }
+  .option[aria-disabled="true"] {
+    cursor: default;
+    opacity: 1;
+    border-style: dashed;
+  }
+
   .steps {
     display: flex;
     flex-wrap: wrap;
@@ -260,6 +272,18 @@
 
   .diagram-scroll {
     overflow-x: auto;
+  }
+  /* Beside a narrow text column there is room for a larger drawing. */
+  @media (min-width: 64rem) {
+    .page:not(.page-wide) .diagram-scroll {
+      --diagram-width: min(66rem, 100vw - 5rem);
+      width: var(--diagram-width);
+      margin-left: calc(50% - var(--diagram-width) / 2);
+    }
+    .page .board-dialog .diagram-scroll {
+      width: auto;
+      margin-left: 0;
+    }
   }
   .diagram {
     width: 100%;

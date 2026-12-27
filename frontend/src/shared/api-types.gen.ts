@@ -52,6 +52,7 @@ export interface paths {
                     /** @description Every word has to appear in the question */
                     q?: string;
                     topicId?: string;
+                    tag?: string;
                     /** @description The first page is 0 */
                     page?: number;
                     size?: number;
@@ -495,6 +496,8 @@ export interface components {
             topicName: string;
             prompt: string;
             hint: string;
+            /** @description Whether the diagram can be designed step by step */
+            designExercise: boolean;
             /** Format: date-time */
             revealedAt: string | null;
             /** @description Null until the candidate opens it */
@@ -515,6 +518,26 @@ export interface components {
         Diagram: {
             nodes: components["schemas"]["Node"][];
             edges: components["schemas"]["Edge"][];
+            /** @description Null when the diagram has no walkthrough */
+            steps: components["schemas"]["DesignStep"][] | null;
+        };
+        DesignStep: {
+            title: string;
+            /** @description Ids of the new nodes */
+            added: string[];
+            question: string;
+            explanation: string;
+            decision: components["schemas"]["Decision"] | null;
+        };
+        Decision: {
+            prompt: string;
+            answer: string;
+            alternatives: components["schemas"]["Alternative"][];
+        };
+        Alternative: {
+            label: string;
+            partlyRight: boolean;
+            feedback: string;
         };
         Node: {
             id: string;

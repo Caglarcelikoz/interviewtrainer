@@ -4,13 +4,13 @@ import { orNotFound } from "~/shared/or-not-found";
 
 export const topicsQuery = queryOptions({ queryKey: ["topics"], queryFn: () => getTopics() });
 
-export type QuestionListSearch = { q: string; topicId?: string; page: number };
+export type QuestionListSearch = { q: string; topicId?: string; tag?: string; page: number };
 
 /** Pages count from 1 in the address and from 0 in the API. */
-export const questionsQuery = ({ q, topicId, page }: QuestionListSearch) =>
+export const questionsQuery = ({ q, topicId, tag, page }: QuestionListSearch) =>
   queryOptions({
-    queryKey: ["questions", { q, topicId, page }],
-    queryFn: () => searchQuestions({ data: { q, topicId, page: page - 1 } }),
+    queryKey: ["questions", { q, topicId, tag, page }],
+    queryFn: () => searchQuestions({ data: { q, topicId, tag, page: page - 1 } }),
   });
 
 export const questionQuery = (questionId: string) =>

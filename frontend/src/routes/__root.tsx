@@ -38,8 +38,8 @@ function RootDocument() {
             <Link to="/questions" className="link" activeProps={{ "aria-current": "page" }}>
               Vragen
             </Link>
-            <Link to="/system-design/basis" className="link" activeProps={{ "aria-current": "page" }}>
-              Basisdiagram
+            <Link to="/system-design" className="link" activeProps={{ "aria-current": "page" }}>
+              System design
             </Link>
           </nav>
         </header>

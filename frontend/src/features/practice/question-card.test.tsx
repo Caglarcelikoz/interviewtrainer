@@ -13,6 +13,7 @@ const hidden: Item = {
   topicName: "React",
   prompt: "Wat doet useEffect?",
   hint: "Buiten React",
+  designExercise: false,
   revealedAt: null,
   explanation: null,
 };
