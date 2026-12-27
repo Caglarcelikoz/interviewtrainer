@@ -8,6 +8,8 @@ Run from anywhere: python3 scripts/export_questions.py
 import json
 from pathlib import Path
 
+from design_steps import convert_case
+
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "private" / "Interviewtrainer-Whiteboard.md"
 OWN = ROOT / "seed" / "own-questions.jsonl"
@@ -57,6 +59,21 @@ def read_guide():
     return questions
 
 
+def read_json(plan, name):
+    return json.loads(plan.split(f"<!-- {name}:BEGIN -->\n```json\n", 1)[1].split(f"\n```\n<!-- {name}:END -->", 1)[0])
+
+
+def add_design_steps(questions):
+    plan = PLAN.read_text(encoding="utf-8")
+    cases, decisions = read_json(plan, "CASES"), read_json(plan, "QUIZ")
+    for question in questions:
+        if question.get("diagram"):
+            key = question["key"]
+            steps = convert_case(question["diagram"], cases.pop(key), decisions[key.removeprefix("guide-")])
+            question["diagram"]["steps"] = steps
+    assert not cases, f"walkthroughs without a diagram: {sorted(cases)}"
+
+
 def add_topic_order(questions):
     """Gives a topic the same position in both sets, so they can share a database."""
     order = {}
@@ -73,6 +90,7 @@ def write(path, questions):
 if __name__ == "__main__":
     questions = read_guide() + parse_lines(OWN.read_text(encoding="utf-8"))
     add_topic_order(questions)
+    add_design_steps(questions)
     by_key = {question["key"]: question for question in questions}
     assert len(by_key) == len(questions), "duplicate key"
 

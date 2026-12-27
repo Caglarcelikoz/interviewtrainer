@@ -50,8 +50,8 @@ class SeedImportTest {
         var first = importer.importFrom(SAMPLE);
         var second = importer.importFrom(SAMPLE);
 
-        assertThat(first).isEqualTo(new SeedImporter.Result(48, 0));
-        assertThat(second).isEqualTo(new SeedImporter.Result(0, 48));
+        assertThat(first).isEqualTo(new SeedImporter.Result(48, 0, 0));
+        assertThat(second).isEqualTo(new SeedImporter.Result(0, 0, 48));
         assertThat(questions.count()).isEqualTo(48);
         assertThat(topics.count()).isEqualTo(12);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM question WHERE diagram IS NOT NULL", Integer.class))
@@ -72,6 +72,40 @@ class SeedImportTest {
         Question afterImport = questions.findBySourceKey("guide-108").orElseThrow();
         assertThat(afterImport.getPrompt()).isEqualTo("Mijn eigen vraag");
         assertThat(afterImport.getBlocks()).containsExactly(block);
+    }
+
+    @Test
+    void addsAMissingWalkthroughButLeavesAChangedDiagramAlone() {
+        importer.importFrom(SAMPLE);
+        jdbc.update("UPDATE question SET diagram = diagram - 'steps' WHERE diagram IS NOT NULL");
+        jdbc.update(
+                """
+                UPDATE question SET diagram = jsonb_set(diagram, '{nodes,0,title}', '"Mijn blok"')
+                WHERE source_key = 'guide-148'
+                """);
+
+        var result = importer.importFrom(SAMPLE);
+
+        assertThat(result).isEqualTo(new SeedImporter.Result(0, 11, 37));
+        assertThat(questions.findBySourceKey("guide-145").orElseThrow().getDiagram().steps())
+                .hasSize(5);
+        var changed = questions.findBySourceKey("guide-148").orElseThrow().getDiagram();
+        assertThat(changed.hasSteps()).isFalse();
+        assertThat(changed.nodes().getFirst().title()).isEqualTo("Mijn blok");
+    }
+
+    @Test
+    void refusesStepsThatForgetABlock() throws IOException {
+        String line = VALID_LINE.replace(
+                "\"tags\"",
+                """
+                "diagram":{"nodes":[{"id":"1","x":0,"y":0,"title":"API"},{"id":"2","x":0,"y":0,"title":"DB"}],
+                "edges":[],"steps":[{"title":"S","added":["1"]}]},"tags"
+                """
+                        .replace("\n", ""));
+
+        assertThatThrownBy(() -> importer.importFrom(file(line)))
+                .hasMessageContaining("steps of a diagram have to add every node once");
     }
 
     @Test

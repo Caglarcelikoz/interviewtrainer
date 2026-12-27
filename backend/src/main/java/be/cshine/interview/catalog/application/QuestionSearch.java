@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /** Which part of the question list to show. The first page is 0. */
 public record QuestionSearch(
-        @Size(max = 100) String q, UUID topicId, @Min(0) Integer page, @Min(1) @Max(100) Integer size) {
+        @Size(max = 100) String q, UUID topicId, @Size(max = 50) String tag, @Min(0) Integer page, @Min(1) @Max(100) Integer size) {
 
     public QuestionSearch {
         q = q == null ? "" : q.strip();

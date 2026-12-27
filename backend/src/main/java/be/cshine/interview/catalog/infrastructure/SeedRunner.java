@@ -27,6 +27,10 @@ class SeedRunner implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         SeedImporter.Result result = importer.importFrom(Path.of(properties.path()));
-        log.info("Seed import: {} added, {} already present", result.added(), result.skipped());
+        log.info(
+                "Seed import: {} added, {} completed, {} unchanged",
+                result.added(),
+                result.completed(),
+                result.unchanged());
     }
 }

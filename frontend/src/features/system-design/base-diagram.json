@@ -5,6 +5,7 @@
     {
       "title": "Basis",
       "explanation": "Ik teken eerst één gebruikersactie. Een klant bestelt twee tickets. De API controleert wie de klant is en schrijft de bestelling en de voorraadwijziging samen weg. Zodra de transactie slaagt, mag de klant een bevestiging zien.",
+      "decision": null,
       "diagram": {
         "nodes": [
           {
@@ -51,6 +52,22 @@
     {
       "title": "Spreiden",
       "explanation": "Eén API-server haalt de piek niet of moet tijdens een deploy offline kunnen. Ik zet identieke instances achter een load balancer. Elke instance kan elk request afhandelen. Orders en sessies mogen dus niet alleen in het geheugen van één server zitten.",
+      "decision": {
+        "prompt": "Eén API-server haalt 200 requests per seconde. De piek is 500 en een deploy mag het verkeer niet onderbreken. De database heeft ruimte.",
+        "answer": "Load balancer en extra API-instances",
+        "alternatives": [
+          {
+            "label": "Eén krachtigere server",
+            "partlyRight": true,
+            "feedback": "Meer CPU kan de piek opvangen. Tijdens uitval van die ene server blijft er geen capaciteit over."
+          },
+          {
+            "label": "Read replica",
+            "partlyRight": false,
+            "feedback": "De database heeft capaciteit. Extra leescapaciteit verhelpt hier de uitval van de API niet."
+          }
+        ]
+      },
       "diagram": {
         "nodes": [
           {
@@ -111,6 +128,22 @@
     {
       "title": "Lezen",
       "explanation": "Klanten bekijken dezelfde voorstelling veel vaker dan ze boeken. Ik cache titel, datum en zaal. Bij een miss leest de API de database en vult Redis. Bij aankoop controleert de database de echte voorraad. Redis beslist nooit wie het laatste ticket krijgt.",
+      "decision": {
+        "prompt": "Veel klanten lezen dezelfde zaalgegevens. SQL is de bottleneck en de plattegrond mag kort achterlopen.",
+        "answer": "Redis per voorstelling",
+        "alternatives": [
+          {
+            "label": "Read replica",
+            "partlyRight": true,
+            "feedback": "Die kan reads verdelen, maar blijft dezelfde query uitvoeren. Bij sterke herhaling kun je de uitkomst hergebruiken."
+          },
+          {
+            "label": "Meer API-instances",
+            "partlyRight": false,
+            "feedback": "Die sturen nog altijd evenveel queries naar dezelfde database."
+          }
+        ]
+      },
       "diagram": {
         "nodes": [
           {
@@ -185,6 +218,22 @@
     {
       "title": "Achtergrond",
       "explanation": "Het ticket moet direct vastliggen. De PDF mag later komen. Ik schrijf de bestelling en een verzendopdracht in dezelfde transactie. Een relay zet de opdracht op de queue. Een worker maakt de PDF en mailt ze. Bij een retry gebruik ik dezelfde opdracht-ID om dubbel werk te vermijden.",
+      "decision": {
+        "prompt": "Het ticket ligt vast, maar de PDF en mail kosten drie seconden. De opdracht mag bij een crash niet verdwijnen.",
+        "answer": "Outbox, queue en workers",
+        "alternatives": [
+          {
+            "label": "Losse achtergrondthread",
+            "partlyRight": true,
+            "feedback": "De gebruiker hoeft minder lang te wachten. Een procescrash kan wel de opdracht uit het geheugen wissen."
+          },
+          {
+            "label": "Langere HTTP-time-out",
+            "partlyRight": false,
+            "feedback": "Dit laat de gebruiker langer wachten en bewaart geen openstaande opdracht."
+          }
+        ]
+      },
       "diagram": {
         "nodes": [
           {
@@ -301,6 +350,22 @@
     {
       "title": "Bestanden",
       "explanation": "De affiche van een voorstelling staat in object storage. De browser haalt ze op via het CDN. Alleen bij een miss gaat het CDN naar de bron. Zo gaan de zware bytes niet via de API. Persoonlijke tickets horen buiten deze publieke cache.",
+      "decision": {
+        "prompt": "Wereldwijd downloaden bezoekers dezelfde grote affiches. De afstand tot de server en het uitgaande verkeer kosten tijd.",
+        "answer": "Object storage met CDN",
+        "alternatives": [
+          {
+            "label": "Alleen object storage",
+            "partlyRight": true,
+            "feedback": "Je haalt de bytes al weg bij de API. Verre gebruikers moeten nog steeds naar dezelfde regio."
+          },
+          {
+            "label": "Meer SQL-connecties",
+            "partlyRight": false,
+            "feedback": "Het knelpunt is de levering van bytes aan de browser."
+          }
+        ]
+      },
       "diagram": {
         "nodes": [
           {

@@ -55,6 +55,14 @@ class StartRoundTest {
     }
 
     @Test
+    void offersADesignExerciseWithoutShowingTheDiagram() {
+        MvcTestResult result = post("/api/v1/rounds", "{\"mode\":\"RANDOM\",\"size\":1,\"tags\":[\"classic-case\"]}");
+
+        assertThat(result).bodyJson().extractingPath("$.currentItem.designExercise").isEqualTo(true);
+        assertThat(result).bodyText().doesNotContain("nodes", "decision");
+    }
+
+    @Test
     void theSameRoundIsThereAfterAReload() {
         PracticeRound round = rounds.start(RoundMode.MIXED, NO_FILTERS, 5);
 

@@ -25,7 +25,7 @@ record RoundView(
                 round.currentItem().map(ItemView::of).orElse(null));
     }
 
-    /** The explanation is null until the candidate opens it. */
+    /** The explanation is null until the candidate opens it. A design exercise can be done before that. */
     record ItemView(
             UUID id,
             UUID questionId,
@@ -33,6 +33,7 @@ record RoundView(
             String topicName,
             String prompt,
             String hint,
+            boolean designExercise,
             Instant revealedAt,
             ExplanationView explanation) {
 
@@ -45,6 +46,7 @@ record RoundView(
                     question.topicName(),
                     question.prompt(),
                     question.hint(),
+                    question.diagram() != null && question.diagram().hasSteps(),
                     item.getRevealedAt(),
                     item.isRevealed() ? ExplanationView.of(question) : null);
         }

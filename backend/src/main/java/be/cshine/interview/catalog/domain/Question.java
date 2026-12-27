@@ -72,6 +72,16 @@ public class Question {
         apply(content, now);
     }
 
+    /** Adds a walkthrough to a diagram that has none. Leaves a diagram alone that was changed or removed. */
+    public boolean addMissingSteps(Diagram complete, Instant now) {
+        if (diagram == null || diagram.hasSteps() || !diagram.looksLike(complete)) {
+            return false;
+        }
+        diagram = complete;
+        updatedAt = now;
+        return true;
+    }
+
     private void apply(QuestionContent content, Instant now) {
         this.prompt = content.prompt();
         this.hint = content.hint();

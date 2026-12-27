@@ -1,5 +1,6 @@
 package be.cshine.interview.catalog.application;
 
+import be.cshine.interview.catalog.domain.Diagram;
 import be.cshine.interview.catalog.domain.Question;
 import be.cshine.interview.catalog.domain.Topic;
 import be.cshine.interview.catalog.infrastructure.QuestionRepository;
@@ -15,11 +16,14 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Adds questions that are not in the database yet. Never updates or deletes existing ones. */
+/**
+ * Adds questions that are not in the database yet. Never deletes, and changes an existing question only to add a
+ * walkthrough to a diagram that is still the same.
+ */
 @Service
 public class SeedImporter {
 
-    public record Result(int added, int skipped) {}
+    public record Result(int added, int completed, int unchanged) {}
 
     private final SeedFileReader reader;
     private final TopicRepository topics;
@@ -42,9 +46,13 @@ public class SeedImporter {
         Instant now = clock.instant();
 
         int added = 0;
+        int completed = 0;
         for (SeedFileReader.Entry entry : entries) {
             SeedRecord seed = entry.source();
             if (existingKeys.contains(seed.key())) {
+                if (completeDiagram(entry, now)) {
+                    completed++;
+                }
                 continue;
             }
             Topic topic = topicsBySlug.computeIfAbsent(
@@ -52,6 +60,16 @@ public class SeedImporter {
             questions.save(new Question(topic, seed.key(), entry.content(), now));
             added++;
         }
-        return new Result(added, entries.size() - added);
+        return new Result(added, completed, entries.size() - added - completed);
+    }
+
+    private boolean completeDiagram(SeedFileReader.Entry entry, Instant now) {
+        Diagram diagram = entry.content().diagram();
+        return diagram != null
+                && diagram.hasSteps()
+                && questions
+                        .findBySourceKey(entry.source().key())
+                        .orElseThrow()
+                        .addMissingSteps(diagram, now);
     }
 }

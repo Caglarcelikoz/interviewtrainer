@@ -54,6 +54,10 @@ public class QuestionFinder {
             from.append(" AND q.topic_id = :topicId");
             params.put("topicId", search.topicId());
         }
+        if (search.tag() != null) {
+            from.append(" AND :tag = ANY (q.tags)");
+            params.put("tag", search.tag());
+        }
         String[] words = search.q().isEmpty() ? new String[0] : search.q().split("\\s+");
         for (int i = 0; i < words.length; i++) {
             from.append(

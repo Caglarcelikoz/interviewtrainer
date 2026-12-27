@@ -7,6 +7,9 @@ Run from anywhere: python3 scripts/export_base_diagram.py
 import json
 from pathlib import Path
 
+from design_steps import convert_decision
+from export_questions import read_json
+
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "private" / "Interviewtrainer-Whiteboard.md"
 TARGET = ROOT / "frontend" / "src" / "features" / "system-design" / "base-diagram.json"
@@ -17,12 +20,13 @@ def stable_id(title):
     return title.removesuffix(" × N").lower().replace(" ", "-")
 
 
-def convert_step(step):
+def convert_step(step, decision):
     ids = {node["id"]: stable_id(node["title"]) for node in step["diagram"]["nodes"]}
     assert len(set(ids.values())) == len(ids), f"step {step['id']} has two blocks with the same name"
     return {
         "title": step["title"],
         "explanation": step["explanation"],
+        "decision": convert_decision(decision, step["explanation"]) if decision else None,
         "diagram": {
             "nodes": [{**node, "id": ids[node["id"]]} for node in step["diagram"]["nodes"]],
             "edges": [
@@ -49,13 +53,13 @@ def convert_application(text):
 
 if __name__ == "__main__":
     plan = PLAN.read_text(encoding="utf-8")
-    board = json.loads(
-        plan.split("<!-- BOARD:BEGIN -->\n```json\n", 1)[1].split("\n```\n<!-- BOARD:END -->", 1)[0]
-    )
+    board = read_json(plan, "BOARD")
+    decisions = read_json(plan, "QUIZ")["basis"]
+    assert [decision["step"] for decision in decisions] == [step["id"] for step in board["steps"][1:]]
     lesson = {
         "opening": board["opening"].strip("“”"),
         "intro": board["intro"],
-        "steps": [convert_step(step) for step in board["steps"]],
+        "steps": [convert_step(step, choice) for step, choice in zip(board["steps"], [None, *decisions])],
         "rules": [convert_rule(rule) for rule in board["rules"]],
         "applications": [convert_application(text) for text in board["applications"]],
         "failure": board["failure"].strip("“”"),
