@@ -39,9 +39,14 @@ function HomePage() {
         Beantwoord een vraag alsof er iemand tegenover je zit. Vergelijk je antwoord met de uitleg en beoordeel jezelf.
         Wat lastig was, komt later terug.
       </p>
-      <Link to="/practice" className="button button-primary mt-8">
-        Kies je vragen
-      </Link>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link to="/practice" className="button button-primary">
+          Kies je vragen
+        </Link>
+        <Link to="/system-design/basis" className="button">
+          Teken het basisdiagram
+        </Link>
+      </div>
     </div>
   );
 }

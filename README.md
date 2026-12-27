@@ -2,7 +2,7 @@
 
 A personal trainer for technical interviews: answer out loud, compare with an explanation, and see difficult questions again later. It also teaches system design on an interactive whiteboard.
 
-**Status:** early development. You can practise a full round in the browser. System design, progress and question management follow.
+**Status:** early development. You can practise a full round and build up a system design diagram in five steps. A question list, design cases and progress follow.
 
 Built with Spring Boot, PostgreSQL and TanStack Start. The interface is in Dutch; code and documentation are in English.
 

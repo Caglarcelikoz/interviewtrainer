@@ -19,11 +19,20 @@ const search = z.object({
   mode: z.enum(["MIXED", "DUE", "WEAK", "RANDOM"]).default(DEFAULTS.mode).catch(DEFAULTS.mode),
   size: z.number().int().min(1).max(50).default(DEFAULTS.size).catch(DEFAULTS.size),
   topics: z.array(z.uuid()).default([]).catch([]),
+  /** Only set by links from other pages, such as "practise a classic case". */
+  tag: z.string().max(50).optional().catch(undefined),
 });
 
 type Search = z.infer<typeof search>;
 
-const toRequest = ({ mode, size, topics }: Search): RoundRequest => ({ mode, size, topicIds: topics });
+const toRequest = ({ mode, size, topics, tag }: Search): RoundRequest => ({
+  mode,
+  size,
+  topicIds: topics,
+  tags: tag ? [tag] : undefined,
+});
+
+const TAG_NAMES: Record<string, string> = { "classic-case": "klassieke cases" };
 
 export const Route = createFileRoute("/practice")({
   validateSearch: search,
@@ -79,7 +88,7 @@ function PracticePage() {
   const problem = start.data && !start.data.ok ? messageFor(start.data.problem) : null;
   const error = start.isError ? "De ronde kon niet starten. Probeer het opnieuw." : problem;
   const nothingFound = preview?.actualSize === 0;
-  const filtered = selection.topics.length > 0 || selection.mode !== DEFAULTS.mode;
+  const filtered = selection.topics.length > 0 || selection.mode !== DEFAULTS.mode || selection.tag !== undefined;
 
   return (
     <form
@@ -90,6 +99,14 @@ function PracticePage() {
       }}
     >
       <h1 className="title">Wat wil je oefenen?</h1>
+      {selection.tag && (
+        <p className="mt-5">
+          Je oefent nu alleen {TAG_NAMES[selection.tag] ?? `vragen met het label ${selection.tag}`}.{" "}
+          <button type="button" className="link" onClick={() => change({ tag: undefined })}>
+            Neem alle vragen mee
+          </button>
+        </p>
+      )}
 
       <fieldset className="mt-10">
         <legend className="font-semibold">Soort ronde</legend>
@@ -157,7 +174,7 @@ function PracticePage() {
             <button
               type="button"
               className="button button-primary"
-              onClick={() => change({ mode: DEFAULTS.mode, topics: [] })}
+              onClick={() => change({ mode: DEFAULTS.mode, topics: [], tag: undefined })}
             >
               Filters wissen
             </button>

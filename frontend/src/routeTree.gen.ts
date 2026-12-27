@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PracticeRouteImport } from './routes/practice'
+import { Route as SystemDesignBasisRouteImport } from './routes/system-design.basis'
 import { Route as RoundsRoundIdIndexRouteImport } from './routes/rounds.$roundId.index'
 import { Route as RoundsRoundIdResultRouteImport } from './routes/rounds.$roundId.result'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const PracticeRoute = PracticeRouteImport.update({
   id: '/practice',
   path: '/practice',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SystemDesignBasisRoute = SystemDesignBasisRouteImport.update({
+  id: '/system-design/basis',
+  path: '/system-design/basis',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoundsRoundIdIndexRoute = RoundsRoundIdIndexRouteImport.update({
@@ -38,12 +44,14 @@ const RoundsRoundIdResultRoute = RoundsRoundIdResultRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/system-design/basis': typeof SystemDesignBasisRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/rounds/$roundId/': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/system-design/basis': typeof SystemDesignBasisRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/rounds/$roundId': typeof RoundsRoundIdIndexRoute
 }
@@ -51,18 +59,30 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/system-design/basis': typeof SystemDesignBasisRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/rounds/$roundId/': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/practice' | '/rounds/$roundId/result' | '/rounds/$roundId/'
+  fullPaths:
+    | '/'
+    | '/practice'
+    | '/system-design/basis'
+    | '/rounds/$roundId/result'
+    | '/rounds/$roundId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/practice' | '/rounds/$roundId/result' | '/rounds/$roundId'
+  to:
+    | '/'
+    | '/practice'
+    | '/system-design/basis'
+    | '/rounds/$roundId/result'
+    | '/rounds/$roundId'
   id:
     | '__root__'
     | '/'
     | '/practice'
+    | '/system-design/basis'
     | '/rounds/$roundId/result'
     | '/rounds/$roundId/'
   fileRoutesById: FileRoutesById
@@ -70,6 +90,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PracticeRoute: typeof PracticeRoute
+  SystemDesignBasisRoute: typeof SystemDesignBasisRoute
   RoundsRoundIdResultRoute: typeof RoundsRoundIdResultRoute
   RoundsRoundIdIndexRoute: typeof RoundsRoundIdIndexRoute
 }
@@ -88,6 +109,13 @@ declare module '@tanstack/react-router' {
       path: '/practice'
       fullPath: '/practice'
       preLoaderRoute: typeof PracticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/system-design/basis': {
+      id: '/system-design/basis'
+      path: '/system-design/basis'
+      fullPath: '/system-design/basis'
+      preLoaderRoute: typeof SystemDesignBasisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rounds/$roundId/': {
@@ -110,6 +138,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PracticeRoute: PracticeRoute,
+  SystemDesignBasisRoute: SystemDesignBasisRoute,
   RoundsRoundIdResultRoute: RoundsRoundIdResultRoute,
   RoundsRoundIdIndexRoute: RoundsRoundIdIndexRoute,
 }

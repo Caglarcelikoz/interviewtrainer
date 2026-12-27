@@ -14,6 +14,7 @@ const roundRequest = z.object({
   mode: z.enum(["MIXED", "DUE", "WEAK", "RANDOM", "RETRY"]),
   size: z.number().int(),
   topicIds: z.array(z.uuid()).optional(),
+  tags: z.array(z.string().max(50)).optional(),
   sourceRoundId: z.uuid().optional(),
 });
 
