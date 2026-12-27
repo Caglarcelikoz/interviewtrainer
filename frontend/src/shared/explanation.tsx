@@ -3,6 +3,7 @@ import type { AnswerBlock, Diagram, Explanation as ExplanationData } from "./api
 import { ArchitectureDiagram } from "./diagram/architecture-diagram";
 import { framesOf } from "./diagram/frames";
 import { StepBoard } from "./diagram/step-board";
+import { tokenize } from "./tokenize";
 
 /** Neighbouring terms and bullets belong in one list. */
 function groupBlocks(blocks: AnswerBlock[]): AnswerBlock[][] {
@@ -81,7 +82,17 @@ function BlockGroup({ blocks }: { blocks: AnswerBlock[] }) {
     case "code":
       return (
         <pre tabIndex={0} aria-label="Codevoorbeeld" className="code">
-          <code>{block.text}</code>
+          <code>
+            {tokenize(block.text).map(({ kind, text }, index) =>
+              kind === "plain" ? (
+                text
+              ) : (
+                <span key={index} className={`code-${kind}`}>
+                  {text}
+                </span>
+              ),
+            )}
+          </code>
         </pre>
       );
     case "note":

@@ -241,6 +241,18 @@
     line-height: 1.55;
     tab-size: 4;
   }
+  .code-comment {
+    color: var(--color-soft);
+  }
+  .code-string {
+    color: var(--color-marker-green);
+  }
+  .code-keyword {
+    color: var(--color-async);
+  }
+  .code-number {
+    color: var(--color-marker-blue);
+  }
 
   /* Stays in reach while reading a long explanation. */
   .ratings {
