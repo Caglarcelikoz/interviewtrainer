@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { ArchitectureDiagram } from "./architecture-diagram";
 import { describe, type Frame } from "./frames";
 
@@ -13,9 +13,10 @@ type StepBoardProps = {
 /** Builds up a design one step at a time. The enlarged version shows the same step. */
 export function StepBoard(props: StepBoardProps) {
   const [enlarged, setEnlarged] = useState(false);
-  useArrowKeys(props);
+  const section = useRef<HTMLElement>(null);
+  useArrowKeys(section, props);
   return (
-    <section aria-label={props.name}>
+    <section ref={section} aria-label={props.name} data-step-board>
       <Board {...props} />
       <button type="button" className="button mt-5" onClick={() => setEnlarged(true)}>
         Vergroot het diagram
@@ -83,10 +84,13 @@ function BoardDialog({ name, onClose, children }: { name: string; onClose: () =>
 }
 
 /** Left and right go through the steps, except where those keys already do something. */
-function useArrowKeys({ frames, step, onStepChange }: StepBoardProps) {
+function useArrowKeys(section: RefObject<HTMLElement | null>, { frames, step, onStepChange }: StepBoardProps) {
   const handle = useEffectEvent((event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     if ((event.target as HTMLElement).closest("input, textarea, select, pre, .diagram-scroll")) return;
+    // With several boards on the page, only the one that has the focus moves.
+    const isOnlyBoard = document.querySelectorAll("[data-step-board]").length === 1;
+    if (!isOnlyBoard && !section.current?.contains(event.target as Node)) return;
     const next = step + (event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0);
     if (next !== step && next >= 1 && next <= frames.length) onStepChange(next);
   });

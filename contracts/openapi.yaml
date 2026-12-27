@@ -18,7 +18,7 @@ paths:
   /questions:
     get:
       parameters:
-        - { name: q, in: query, description: Every word has to appear in the question, schema: { type: string, maxLength: 100 } }
+        - { name: q, in: query, description: "Every word has to appear in the question, matches in the prompt come first", schema: { type: string, maxLength: 100 } }
         - { name: topicId, in: query, schema: { type: string, format: uuid } }
         - { name: tag, in: query, schema: { type: string, maxLength: 50 } }
         - { name: page, in: query, description: The first page is 0, schema: { type: integer, minimum: 0, default: 0 } }

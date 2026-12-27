@@ -75,7 +75,8 @@ test("the base diagram can be designed without the backend data, also on a phone
 
 test("a question without a design exercise says so", async ({ page }) => {
   await page.goto("/questions?q=strict+mode");
-  await page.getByRole("link", { name: /Strict Mode/ }).click();
+  await page.getByRole("button", { name: /Strict Mode/ }).click();
+  await page.getByRole("link", { name: "Open op een eigen pagina" }).click();
   await expect(page).toHaveURL(/\/questions\/[0-9a-f-]+$/);
   await page.goto(page.url().replace("/questions/", "/system-design/oefenen/"));
   await expect(page.getByText("Voor deze vraag is er geen ontwerpoefening.")).toBeVisible();

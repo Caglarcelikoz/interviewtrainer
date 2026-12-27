@@ -59,7 +59,11 @@ public class QuestionFinder {
             params.put("tag", search.tag());
         }
         String[] words = search.q().isEmpty() ? new String[0] : search.q().split("\\s+");
+        var bestMatchFirst = new StringBuilder();
         for (int i = 0; i < words.length; i++) {
+            bestMatchFirst
+                    .append(i == 0 ? "" : " + ")
+                    .append("CAST(q.prompt ILIKE :word%d AS integer)".formatted(i));
             from.append(
                     """
                      AND (concat_ws(' ', t.name, q.prompt, q.hint) ILIKE :word%1$d
@@ -70,10 +74,14 @@ public class QuestionFinder {
             params.put("word" + i, "%" + escapeWildcards(words[i]) + "%");
         }
 
+        if (words.length > 0) {
+            bestMatchFirst.append(" DESC, ");
+        }
+
         long total = jdbc.sql("SELECT count(*)" + from).params(params).query(Long.class).single();
         List<QuestionRow> items = jdbc.sql("SELECT q.id, q.topic_id, t.name AS topic_name, q.prompt" + from
                         // The id makes the order complete, so a question never appears on two pages.
-                        + " ORDER BY t.sort_order, q.source_key NULLS LAST, q.created_at, q.id"
+                        + " ORDER BY " + bestMatchFirst + "t.sort_order, q.source_key NULLS LAST, q.created_at, q.id"
                         + " LIMIT :size OFFSET :offset")
                 .params(params)
                 .param("size", search.size())

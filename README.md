@@ -37,6 +37,10 @@ The first start fills the database with the sample questions. Later starts only 
 | `SEED_ENABLED` | `true` | Import at startup, in the local profile |
 | `BACKEND_URL` | `http://localhost:8080` | Where the frontend server finds the API |
 
+## Look something up quickly
+
+Press `/` or `Cmd+K` on any page, type a word and press Enter: the best answer unfolds in the list. The up and down arrows move through the other results.
+
 ## How it fits together
 
 The browser only talks to the TanStack Start server, and that server passes requests on to Spring Boot. Spring Boot owns every rule and is the only one that uses the database. An explanation leaves the backend only after you ask for it.

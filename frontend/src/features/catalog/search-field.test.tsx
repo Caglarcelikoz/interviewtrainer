@@ -13,7 +13,7 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 test("searches once, after the typing stops", () => {
   const onSearch = vi.fn();
-  render(<SearchField value="" onSearch={onSearch} />);
+  render(<SearchField value="" onSearch={onSearch} onSubmit={() => {}} />);
   type("re");
   wait(100);
   type("react ");
@@ -22,16 +22,16 @@ test("searches once, after the typing stops", () => {
 });
 
 test("does not overwrite what is typed while an earlier search arrives", () => {
-  const { rerender } = render(<SearchField value="" onSearch={() => {}} />);
+  const { rerender } = render(<SearchField value="" onSearch={() => {}} onSubmit={() => {}} />);
   type("re");
   wait(300);
   type("react");
-  rerender(<SearchField value="re" onSearch={() => {}} />);
+  rerender(<SearchField value="re" onSearch={() => {}} onSubmit={() => {}} />);
   expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("react");
 });
 
 test("follows the address when the user goes back", () => {
-  const { rerender } = render(<SearchField value="react" onSearch={() => {}} />);
-  rerender(<SearchField value="" onSearch={() => {}} />);
+  const { rerender } = render(<SearchField value="react" onSearch={() => {}} onSubmit={() => {}} />);
+  rerender(<SearchField value="" onSearch={() => {}} onSubmit={() => {}} />);
   expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
 });

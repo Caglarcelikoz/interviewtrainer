@@ -1,9 +1,12 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
-import type { MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { questionsQuery, topicsQuery } from "~/features/catalog/queries";
+import { questionQuery, questionsQuery, topicsQuery } from "~/features/catalog/queries";
+import { QuestionRowItem } from "~/features/catalog/question-row-item";
+import { moveBetweenRows } from "~/features/catalog/row-keys";
 import { SearchField } from "~/features/catalog/search-field";
+import { useSearchHighlight } from "~/features/catalog/use-search-highlight";
 import type { QuestionRow } from "~/shared/api";
 
 const DEFAULTS = { q: "", page: 1 };
@@ -33,18 +36,39 @@ function QuestionListPage() {
   const total = topics.reduce((sum, { activeQuestionCount }) => sum + activeQuestionCount, 0);
   const pageCount = Math.max(1, Math.ceil(result.totalElements / result.size));
 
+  const queryClient = useQueryClient();
+  const results = useRef<HTMLDivElement>(null);
+  const [opened, setOpened] = useState<Opened>({ list: "", ids: [], first: false });
+  const list = listName(selection);
+  const isOpen = (id: string) =>
+    opened.list === list && (opened.ids.includes(id) || (opened.first && id === result.items[0]?.id));
+
+  useSearchHighlight(results, selection.q);
+
+  // The first result is ready before Enter is pressed.
+  const firstId = selection.q ? result.items[0]?.id : undefined;
+  useEffect(() => {
+    if (firstId) void queryClient.prefetchQuery(questionQuery(firstId));
+  }, [firstId, queryClient]);
+
+  function toggle(id: string) {
+    const ids = result.items.map((item) => item.id).filter(isOpen);
+    setOpened({ list, first: false, ids: isOpen(id) ? ids.filter((other) => other !== id) : [...ids, id] });
+  }
+
   const showTopic = (topicId?: string) => navigate({ search: { q: selection.q, topicId, page: 1 } });
 
   return (
-    <div className="page page-wide">
+    <div className="page page-wide" onKeyDown={moveBetweenRows}>
       <h1 className="title">{topic?.name ?? "Alle vragen"}</h1>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
-        <div>
+        <div className="sidebar">
           <SearchField
             value={selection.q}
+            onSubmit={(q) => setOpened({ list: listName({ ...selection, q, page: 1 }), ids: [], first: true })}
             onSearch={(q) =>
-              navigate({ search: { ...selection, q, page: 1 }, replace: true, resetScroll: false, viewTransition: false })
+              navigate({ search: { ...selection, q, page: 1 }, replace: true, viewTransition: false })
             }
           />
 
@@ -89,38 +113,37 @@ function QuestionListPage() {
             )}
           </div>
 
-          {result.items.length === 0 ? (
-            <div className="mt-8">
-              <p>
-                {result.totalElements > 0
-                  ? "Deze pagina bestaat niet meer."
-                  : "Probeer een ander woord of zoek in alle categorieën."}
-              </p>
-              <Link to="/questions" className="button mt-5">
-                Toon alle vragen
-              </Link>
-            </div>
-          ) : (
-            groupByTopic(result.items).map(({ topicName, rows }) => (
-              <section key={topicName} className="mt-8">
-                {!topic && <h2 className="text-xl font-semibold">{topicName}</h2>}
-                <ul className="mt-2 border-t border-line">
-                  {rows.map((question) => (
-                    <li key={question.id} className="border-b border-line">
-                      <Link
-                        to="/questions/$questionId"
-                        params={{ questionId: question.id }}
-                        onClick={growIntoTitle}
-                        className="question-row"
-                      >
-                        {question.prompt}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))
-          )}
+          <div ref={results}>
+            {result.items.length === 0 ? (
+              <div className="mt-8">
+                <p>
+                  {result.totalElements > 0
+                    ? "Deze pagina bestaat niet meer."
+                    : "Probeer een ander woord of zoek in alle categorieën."}
+                </p>
+                <Link to="/questions" className="button mt-5">
+                  Toon alle vragen
+                </Link>
+              </div>
+            ) : (
+              groupByTopic(result.items, selection.q !== "").map(({ topicName, rows }) => (
+                <section key={topicName} className="mt-8">
+                  {!topic && topicName && <h2 className="text-xl font-semibold">{topicName}</h2>}
+                  <ul className="mt-2 border-t border-line">
+                    {rows.map((question) => (
+                      <QuestionRowItem
+                        key={question.id}
+                        question={question}
+                        showTopic={!topic && !topicName}
+                        open={isOpen(question.id)}
+                        onToggle={() => toggle(question.id)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))
+            )}
+          </div>
 
           {pageCount > 1 && (
             <nav aria-label="Pagina's" className="mt-10 flex items-center gap-5">
@@ -163,13 +186,14 @@ function TopicLink({ q, topicId, name, count, active }: TopicLinkProps) {
   );
 }
 
-/** Gives the clicked row the same name as the title of the next page, so the browser turns one into the other. */
-function growIntoTitle(event: MouseEvent<HTMLAnchorElement>) {
-  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-  event.currentTarget.style.viewTransitionName = "question";
-}
+/** Which answers are open. Another search or page starts with a closed list. */
+type Opened = { list: string; ids: string[]; first: boolean };
 
-function groupByTopic(rows: QuestionRow[]) {
+const listName = ({ q, topicId, page }: { q: string; topicId?: string; page: number }) => JSON.stringify([q, topicId, page]);
+
+/** Search results are one list with the best match on top, so they are not split up. */
+function groupByTopic(rows: QuestionRow[], isSearch: boolean) {
+  if (isSearch) return [{ topicName: "", rows }];
   const groups: { topicName: string; rows: QuestionRow[] }[] = [];
   for (const row of rows) {
     const last = groups.at(-1);

@@ -235,13 +235,52 @@
     text-decoration-thickness: 3px;
     text-underline-offset: 0.25em;
   }
-  .question-row {
-    display: block;
-    padding: 0.8rem 0;
+  @media (min-width: 64rem) {
+    /* Search stays in reach while a long answer is open. */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: 100dvh;
+      margin: -1rem -0.5rem 0;
+      padding: 1rem 0.5rem;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
   }
-  .question-row:hover {
+  .question-row {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.8rem 0;
+    text-align: left;
+  }
+  .question-row:hover .question-prompt {
     text-decoration: underline;
     text-underline-offset: 0.25em;
+  }
+  .question-row[aria-expanded="true"] .question-prompt {
+    font-weight: 600;
+  }
+  .question-prompt {
+    flex: 1;
+  }
+  .question-row svg {
+    flex: none;
+    align-self: center;
+    width: 0.9rem;
+    transition: rotate 160ms ease-out;
+  }
+  .question-row[aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+  .quick-answer {
+    padding: 0.25rem 0 2rem;
+  }
+  ::highlight(search) {
+    background-color: #ffe58a;
+    color: var(--color-ink);
   }
 
   .option {
@@ -398,6 +437,7 @@
     animation: none !important;
   }
   .button,
+  .question-row svg,
   .diagram-node {
     transition: none;
   }

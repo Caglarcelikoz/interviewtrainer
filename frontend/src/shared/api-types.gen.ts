@@ -49,7 +49,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Every word has to appear in the question */
+                    /** @description Every word has to appear in the question, matches in the prompt come first */
                     q?: string;
                     topicId?: string;
                     tag?: string;

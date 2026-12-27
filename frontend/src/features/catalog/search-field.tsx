@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 
-const PAUSE_MS = 250;
+const PAUSE_MS = 150;
+export const SEARCH_FIELD_ID = "question-search";
 
-type SearchFieldProps = { value: string; onSearch: (value: string) => void };
+type SearchFieldProps = {
+  value: string;
+  onSearch: (value: string) => void;
+  /** Enter was pressed. The search itself has already started. */
+  onSubmit: (value: string) => void;
+};
 
 /** Searches when the typing stops, and follows the address when that changes in another way. */
-export function SearchField({ value, onSearch }: SearchFieldProps) {
+export function SearchField({ value, onSearch, onSubmit }: SearchFieldProps) {
   const [text, setText] = useState(value);
   const sent = useRef(value);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -30,11 +36,13 @@ export function SearchField({ value, onSearch }: SearchFieldProps) {
       onSubmit={(event) => {
         event.preventDefault();
         search(text);
+        onSubmit(text.trim());
       }}
     >
       <label>
-        <span className="font-semibold">Zoek in vraag en uitleg</span>
+        <span className="font-semibold">Zoek in vraag en uitleg</span> <kbd className="text-soft">/</kbd>
         <input
+          id={SEARCH_FIELD_ID}
           type="search"
           value={text}
           maxLength={100}

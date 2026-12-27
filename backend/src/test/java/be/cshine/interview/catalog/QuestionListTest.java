@@ -92,6 +92,18 @@ class QuestionListTest {
     }
 
     @Test
+    void questionsWithTheWordsInTheirPromptComeFirst() {
+        List<String> prompts =
+                search("state", null, 0, 50).items().stream().map(QuestionRow::prompt).toList();
+
+        List<Boolean> inPrompt = prompts.stream()
+                .map(prompt -> prompt.toLowerCase().contains("state"))
+                .toList();
+        assertThat(inPrompt).contains(true, false);
+        assertThat(inPrompt.lastIndexOf(true)).isLessThan(inPrompt.indexOf(false));
+    }
+
+    @Test
     void namesInTheStoredJsonAreNotSearchResults() {
         jdbc.update("UPDATE question SET blocks = '[{\"kind\":\"text\",\"text\":\"niets\"}]'");
 

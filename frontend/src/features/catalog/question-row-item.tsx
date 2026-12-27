@@ -1,0 +1,72 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { type MouseEvent, useId } from "react";
+import type { QuestionRow } from "~/shared/api";
+import { Explanation } from "~/shared/explanation";
+import { questionQuery } from "./queries";
+
+type QuestionRowItemProps = { question: QuestionRow; showTopic: boolean; open: boolean; onToggle: () => void };
+
+/** A question whose answer unfolds inside the list. */
+export function QuestionRowItem({ question, showTopic, open, onToggle }: QuestionRowItemProps) {
+  const answerId = useId();
+  const queryClient = useQueryClient();
+  const prepare = () => void queryClient.prefetchQuery(questionQuery(question.id));
+  return (
+    <li className="border-b border-line">
+      <button
+        type="button"
+        className="question-row"
+        aria-expanded={open}
+        aria-controls={open ? answerId : undefined}
+        onClick={onToggle}
+        onPointerEnter={prepare}
+        onFocus={prepare}
+      >
+        <span className="question-prompt">{question.prompt}</span>
+        {showTopic && <span className="hidden text-soft sm:inline">{question.topicName}</span>}
+        <svg viewBox="0 0 14 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M1.5 1.5 7 7.2 12.5 1.5" />
+        </svg>
+      </button>
+      {open && (
+        <div id={answerId} className="quick-answer">
+          <QuickAnswer questionId={question.id} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function QuickAnswer({ questionId }: { questionId: string }) {
+  const { data: question, isError, refetch } = useQuery(questionQuery(questionId));
+  if (isError && !question) {
+    return (
+      <p role="alert">
+        De uitleg kon niet laden.{" "}
+        <button type="button" className="link" onClick={() => refetch()}>
+          Probeer opnieuw
+        </button>
+      </p>
+    );
+  }
+  if (!question) return <p className="text-soft">Uitleg laden</p>;
+  return (
+    <>
+      <p className="marker mb-4">{question.hint}</p>
+      <Explanation explanation={question} />
+      <p className="mt-6">
+        <Link to="/questions/$questionId" params={{ questionId }} onClick={growIntoTitle} className="link">
+          Open op een eigen pagina
+        </Link>
+      </p>
+    </>
+  );
+}
+
+/** Gives the question the same name as the title of the next page, so the browser turns one into the other. */
+function growIntoTitle(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const prompt = event.currentTarget.closest("li")?.querySelector<HTMLElement>(".question-prompt");
+  if (prompt) prompt.style.viewTransitionName = "question";
+}
