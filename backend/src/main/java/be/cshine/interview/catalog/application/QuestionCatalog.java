@@ -4,6 +4,7 @@ import be.cshine.interview.catalog.domain.Question;
 import be.cshine.interview.catalog.domain.QuestionSnapshot;
 import be.cshine.interview.catalog.infrastructure.QuestionFinder;
 import be.cshine.interview.catalog.infrastructure.QuestionRepository;
+import be.cshine.interview.shared.NotFoundException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,6 +28,19 @@ public class QuestionCatalog {
     @Transactional(readOnly = true)
     public List<UUID> findActiveIds(QuestionFilter filter) {
         return finder.findActiveIds(filter);
+    }
+
+    /** Active questions, in the order of their topics. */
+    @Transactional(readOnly = true)
+    public QuestionPage search(QuestionSearch search) {
+        return finder.search(search);
+    }
+
+    @Transactional(readOnly = true)
+    public Question get(UUID id) {
+        return questions.findAllWithTopic(List.of(id)).stream()
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("Question", id));
     }
 
     /** Returns the snapshots in the order of the given ids. */

@@ -1,7 +1,12 @@
 package be.cshine.interview.catalog.infrastructure;
 
 import be.cshine.interview.catalog.application.QuestionFilter;
+import be.cshine.interview.catalog.application.QuestionPage;
+import be.cshine.interview.catalog.application.QuestionPage.QuestionRow;
+import be.cshine.interview.catalog.application.QuestionSearch;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -38,5 +43,44 @@ public class QuestionFinder {
                 .param("difficulties", filter.difficulties().stream().map(Enum::name).toList())
                 .query(UUID.class)
                 .list();
+    }
+
+    /** Every word has to appear somewhere in the question: its topic, prompt, hint or explanation. */
+    public QuestionPage search(QuestionSearch search) {
+        var from = new StringBuilder(
+                " FROM question q JOIN topic t ON t.id = q.topic_id WHERE q.archived_at IS NULL");
+        Map<String, Object> params = new HashMap<>();
+        if (search.topicId() != null) {
+            from.append(" AND q.topic_id = :topicId");
+            params.put("topicId", search.topicId());
+        }
+        String[] words = search.q().isEmpty() ? new String[0] : search.q().split("\\s+");
+        for (int i = 0; i < words.length; i++) {
+            from.append(
+                    """
+                     AND (concat_ws(' ', t.name, q.prompt, q.hint) ILIKE :word%1$d
+                          OR EXISTS (SELECT 1 FROM jsonb_array_elements(q.blocks) block
+                                     WHERE concat_ws(' ', block ->> 'label', block ->> 'text') ILIKE :word%1$d))
+                    """
+                            .formatted(i));
+            params.put("word" + i, "%" + escapeWildcards(words[i]) + "%");
+        }
+
+        long total = jdbc.sql("SELECT count(*)" + from).params(params).query(Long.class).single();
+        List<QuestionRow> items = jdbc.sql("SELECT q.id, q.topic_id, t.name AS topic_name, q.prompt" + from
+                        // The id makes the order complete, so a question never appears on two pages.
+                        + " ORDER BY t.sort_order, q.source_key NULLS LAST, q.created_at, q.id"
+                        + " LIMIT :size OFFSET :offset")
+                .params(params)
+                .param("size", search.size())
+                .param("offset", search.offset())
+                .query(QuestionRow.class)
+                .list();
+        return new QuestionPage(items, search.page(), search.size(), total);
+    }
+
+    /** So that searching for "%" or "snake_case" looks for exactly that text. */
+    private static String escapeWildcards(String word) {
+        return word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

@@ -15,6 +15,32 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/TopicView" } }
 
+  /questions:
+    get:
+      parameters:
+        - { name: q, in: query, description: Every word has to appear in the question, schema: { type: string, maxLength: 100 } }
+        - { name: topicId, in: query, schema: { type: string, format: uuid } }
+        - { name: page, in: query, description: The first page is 0, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: Active questions, in the order of their topics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionPage" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /questions/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get:
+      responses:
+        "200":
+          description: The question with its explanation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionView" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /rounds/preview:
     post:
       requestBody: { $ref: "#/components/requestBodies/RoundRequest" }
@@ -131,6 +157,38 @@ components:
         slug: { type: string }
         name: { type: string }
         activeQuestionCount: { type: integer }
+
+    QuestionPage:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/QuestionRow" } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+
+    QuestionRow:
+      type: object
+      required: [id, topicId, topicName, prompt]
+      properties:
+        id: { type: string, format: uuid }
+        topicId: { type: string, format: uuid }
+        topicName: { type: string }
+        prompt: { type: string }
+
+    QuestionView:
+      type: object
+      required: [id, topicId, topicName, prompt, hint, blocks, diagram, sourceUrl]
+      properties:
+        id: { type: string, format: uuid }
+        topicId: { type: string, format: uuid }
+        topicName: { type: string }
+        prompt: { type: string }
+        hint: { type: string }
+        blocks: { type: array, items: { $ref: "#/components/schemas/AnswerBlock" } }
+        diagram:
+          oneOf: [{ $ref: "#/components/schemas/Diagram" }, { type: "null" }]
+        sourceUrl: { type: [string, "null"] }
 
     RoundRequest:
       type: object
