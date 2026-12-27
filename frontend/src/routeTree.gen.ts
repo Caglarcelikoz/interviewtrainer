@@ -13,9 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as QuestionsIndexRouteImport } from './routes/questions.index'
-import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
+import { Route as QuestionsNewRouteImport } from './routes/questions.new'
 import { Route as SystemDesignIndexRouteImport } from './routes/system-design.index'
 import { Route as SystemDesignBasisRouteImport } from './routes/system-design.basis'
+import { Route as QuestionsQuestionIdIndexRouteImport } from './routes/questions.$questionId.index'
+import { Route as QuestionsQuestionIdEditRouteImport } from './routes/questions.$questionId.edit'
 import { Route as RoundsRoundIdIndexRouteImport } from './routes/rounds.$roundId.index'
 import { Route as RoundsRoundIdResultRouteImport } from './routes/rounds.$roundId.result'
 import { Route as SystemDesignOefenenKeyRouteImport } from './routes/system-design.oefenen.$key'
@@ -40,9 +42,9 @@ const QuestionsIndexRoute = QuestionsIndexRouteImport.update({
   path: '/questions/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const QuestionsQuestionIdRoute = QuestionsQuestionIdRouteImport.update({
-  id: '/questions/$questionId',
-  path: '/questions/$questionId',
+const QuestionsNewRoute = QuestionsNewRouteImport.update({
+  id: '/questions/new',
+  path: '/questions/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SystemDesignIndexRoute = SystemDesignIndexRouteImport.update({
@@ -53,6 +55,17 @@ const SystemDesignIndexRoute = SystemDesignIndexRouteImport.update({
 const SystemDesignBasisRoute = SystemDesignBasisRouteImport.update({
   id: '/system-design/basis',
   path: '/system-design/basis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuestionsQuestionIdIndexRoute =
+  QuestionsQuestionIdIndexRouteImport.update({
+    id: '/questions/$questionId/',
+    path: '/questions/$questionId/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const QuestionsQuestionIdEditRoute = QuestionsQuestionIdEditRouteImport.update({
+  id: '/questions/$questionId/edit',
+  path: '/questions/$questionId/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoundsRoundIdIndexRoute = RoundsRoundIdIndexRouteImport.update({
@@ -75,24 +88,28 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
   '/progress': typeof ProgressRoute
-  '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/questions/new': typeof QuestionsNewRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions/': typeof QuestionsIndexRoute
   '/system-design/': typeof SystemDesignIndexRoute
+  '/questions/$questionId/edit': typeof QuestionsQuestionIdEditRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/system-design/oefenen/$key': typeof SystemDesignOefenenKeyRoute
+  '/questions/$questionId/': typeof QuestionsQuestionIdIndexRoute
   '/rounds/$roundId/': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
   '/progress': typeof ProgressRoute
-  '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/questions/new': typeof QuestionsNewRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions': typeof QuestionsIndexRoute
   '/system-design': typeof SystemDesignIndexRoute
+  '/questions/$questionId/edit': typeof QuestionsQuestionIdEditRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/system-design/oefenen/$key': typeof SystemDesignOefenenKeyRoute
+  '/questions/$questionId': typeof QuestionsQuestionIdIndexRoute
   '/rounds/$roundId': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRoutesById {
@@ -100,12 +117,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
   '/progress': typeof ProgressRoute
-  '/questions/$questionId': typeof QuestionsQuestionIdRoute
+  '/questions/new': typeof QuestionsNewRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
   '/questions/': typeof QuestionsIndexRoute
   '/system-design/': typeof SystemDesignIndexRoute
+  '/questions/$questionId/edit': typeof QuestionsQuestionIdEditRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/system-design/oefenen/$key': typeof SystemDesignOefenenKeyRoute
+  '/questions/$questionId/': typeof QuestionsQuestionIdIndexRoute
   '/rounds/$roundId/': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -114,36 +133,42 @@ export interface FileRouteTypes {
     | '/'
     | '/practice'
     | '/progress'
-    | '/questions/$questionId'
+    | '/questions/new'
     | '/system-design/basis'
     | '/questions/'
     | '/system-design/'
+    | '/questions/$questionId/edit'
     | '/rounds/$roundId/result'
     | '/system-design/oefenen/$key'
+    | '/questions/$questionId/'
     | '/rounds/$roundId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/practice'
     | '/progress'
-    | '/questions/$questionId'
+    | '/questions/new'
     | '/system-design/basis'
     | '/questions'
     | '/system-design'
+    | '/questions/$questionId/edit'
     | '/rounds/$roundId/result'
     | '/system-design/oefenen/$key'
+    | '/questions/$questionId'
     | '/rounds/$roundId'
   id:
     | '__root__'
     | '/'
     | '/practice'
     | '/progress'
-    | '/questions/$questionId'
+    | '/questions/new'
     | '/system-design/basis'
     | '/questions/'
     | '/system-design/'
+    | '/questions/$questionId/edit'
     | '/rounds/$roundId/result'
     | '/system-design/oefenen/$key'
+    | '/questions/$questionId/'
     | '/rounds/$roundId/'
   fileRoutesById: FileRoutesById
 }
@@ -151,12 +176,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PracticeRoute: typeof PracticeRoute
   ProgressRoute: typeof ProgressRoute
-  QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
+  QuestionsNewRoute: typeof QuestionsNewRoute
   SystemDesignBasisRoute: typeof SystemDesignBasisRoute
   QuestionsIndexRoute: typeof QuestionsIndexRoute
   SystemDesignIndexRoute: typeof SystemDesignIndexRoute
+  QuestionsQuestionIdEditRoute: typeof QuestionsQuestionIdEditRoute
   RoundsRoundIdResultRoute: typeof RoundsRoundIdResultRoute
   SystemDesignOefenenKeyRoute: typeof SystemDesignOefenenKeyRoute
+  QuestionsQuestionIdIndexRoute: typeof QuestionsQuestionIdIndexRoute
   RoundsRoundIdIndexRoute: typeof RoundsRoundIdIndexRoute
 }
 
@@ -190,11 +217,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuestionsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/questions/$questionId': {
-      id: '/questions/$questionId'
-      path: '/questions/$questionId'
-      fullPath: '/questions/$questionId'
-      preLoaderRoute: typeof QuestionsQuestionIdRouteImport
+    '/questions/new': {
+      id: '/questions/new'
+      path: '/questions/new'
+      fullPath: '/questions/new'
+      preLoaderRoute: typeof QuestionsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/system-design/': {
@@ -209,6 +236,20 @@ declare module '@tanstack/react-router' {
       path: '/system-design/basis'
       fullPath: '/system-design/basis'
       preLoaderRoute: typeof SystemDesignBasisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/questions/$questionId/': {
+      id: '/questions/$questionId/'
+      path: '/questions/$questionId'
+      fullPath: '/questions/$questionId/'
+      preLoaderRoute: typeof QuestionsQuestionIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/questions/$questionId/edit': {
+      id: '/questions/$questionId/edit'
+      path: '/questions/$questionId/edit'
+      fullPath: '/questions/$questionId/edit'
+      preLoaderRoute: typeof QuestionsQuestionIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rounds/$roundId/': {
@@ -239,12 +280,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PracticeRoute: PracticeRoute,
   ProgressRoute: ProgressRoute,
-  QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
+  QuestionsNewRoute: QuestionsNewRoute,
   SystemDesignBasisRoute: SystemDesignBasisRoute,
   QuestionsIndexRoute: QuestionsIndexRoute,
   SystemDesignIndexRoute: SystemDesignIndexRoute,
+  QuestionsQuestionIdEditRoute: QuestionsQuestionIdEditRoute,
   RoundsRoundIdResultRoute: RoundsRoundIdResultRoute,
   SystemDesignOefenenKeyRoute: SystemDesignOefenenKeyRoute,
+  QuestionsQuestionIdIndexRoute: QuestionsQuestionIdIndexRoute,
   RoundsRoundIdIndexRoute: RoundsRoundIdIndexRoute,
 }
 export const routeTree = rootRouteImport

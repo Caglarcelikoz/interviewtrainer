@@ -14,6 +14,8 @@
   --color-line: #cdd5db;
   --color-faint: #c3ccd3;
 
+  --color-star: #f2b705;
+
   --color-marker-red: #b3261e;
   --color-marker-amber: #8a5200;
   --color-marker-green: #1f7a4d;
@@ -176,6 +178,50 @@
   .field.w-24 {
     width: 6rem;
   }
+  .field-fit {
+    width: auto;
+    padding-block: 0.35rem;
+  }
+  .field-grow {
+    display: block;
+    field-sizing: content;
+    max-height: 30rem;
+  }
+  .star {
+    display: inline-block;
+    width: 1.15rem;
+    stroke: var(--color-ink);
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    vertical-align: -0.15em;
+  }
+  @media (min-width: 64rem) {
+    .preview {
+      position: sticky;
+      top: 1.5rem;
+      align-self: start;
+      max-height: calc(100dvh - 3rem);
+      padding-left: 2rem;
+      border-left: 1px solid var(--color-line);
+      overflow-y: auto;
+    }
+  }
+  .confirm-dialog {
+    width: min(92vw, 30rem);
+    margin: auto;
+    padding: 1.5rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 14px 10px 16px 9px;
+    background: var(--color-board);
+    color: var(--color-ink);
+  }
+  .confirm-dialog::backdrop {
+    background: rgb(27 36 48 / 0.55);
+  }
+  .link[aria-disabled="true"] {
+    color: var(--color-soft);
+    text-decoration: none;
+  }
   .link {
     text-decoration: underline;
     text-decoration-thickness: 1px;
@@ -266,13 +312,13 @@
   .question-prompt {
     flex: 1;
   }
-  .question-row svg {
+  .question-row .chevron {
     flex: none;
     align-self: center;
     width: 0.9rem;
     transition: rotate 160ms ease-out;
   }
-  .question-row[aria-expanded="true"] svg {
+  .question-row[aria-expanded="true"] .chevron {
     rotate: 180deg;
   }
   .quick-answer {
@@ -437,7 +483,7 @@
     animation: none !important;
   }
   .button,
-  .question-row svg,
+  .question-row .chevron,
   .diagram-node {
     transition: none;
   }

@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getProgressSummary, getQuestionProgress, getTopicProgress } from "~/server/progress.functions";
+import { getProgressSummary, getQuestionProgress, getReviews, getTopicProgress } from "~/server/progress.functions";
 
 /** Every review makes all of these out of date. */
 export const PROGRESS_KEY = ["progress"];
@@ -21,3 +21,9 @@ export const questionProgressQuery = queryOptions({
   queryKey: [...PROGRESS_KEY, "questions"],
   queryFn: () => getQuestionProgress(),
 });
+
+export const reviewsQuery = (questionId: string) =>
+  queryOptions({
+    queryKey: [...PROGRESS_KEY, "reviews", questionId],
+    queryFn: () => getReviews({ data: { questionId } }),
+  });

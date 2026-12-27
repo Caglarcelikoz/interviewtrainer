@@ -13,24 +13,31 @@ const MODES = [
   { value: "RANDOM", label: "Willekeurig", help: "Een greep uit alle vragen" },
 ] as const;
 
-const DEFAULTS: { mode: "MIXED"; size: number; topics: string[] } = { mode: "MIXED", size: 5, topics: [] };
+const DEFAULTS: { mode: "MIXED"; size: number; topics: string[]; favorites: boolean } = {
+  mode: "MIXED",
+  size: 5,
+  topics: [],
+  favorites: false,
+};
 
 // The choices live in the URL, so a refresh keeps them. A broken link falls back to the defaults.
 const search = z.object({
   mode: z.enum(["MIXED", "DUE", "WEAK", "RANDOM"]).default(DEFAULTS.mode).catch(DEFAULTS.mode),
   size: z.number().int().min(1).max(50).default(DEFAULTS.size).catch(DEFAULTS.size),
   topics: z.array(z.uuid()).default([]).catch([]),
+  favorites: z.boolean().default(false).catch(false),
   /** Only set by links from other pages, such as "practise a classic case". */
   tag: z.string().max(50).optional().catch(undefined),
 });
 
 type Search = z.infer<typeof search>;
 
-const toRequest = ({ mode, size, topics, tag }: Search): RoundRequest => ({
+const toRequest = ({ mode, size, topics, favorites, tag }: Search): RoundRequest => ({
   mode,
   size,
   topicIds: topics,
   tags: tag ? [tag] : undefined,
+  favoriteOnly: favorites || undefined,
 });
 
 const TAG_NAMES: Record<string, string> = { "classic-case": "klassieke cases" };
@@ -89,7 +96,9 @@ function PracticePage() {
   const problem = start.data && !start.data.ok ? messageFor(start.data.problem) : null;
   const error = start.isError ? "De ronde kon niet starten. Probeer het opnieuw." : problem;
   const nothingFound = preview?.actualSize === 0;
-  const filtered = selection.topics.length > 0 || selection.mode !== DEFAULTS.mode || selection.tag !== undefined;
+  const filtered =
+    selection.favorites ||
+    selection.topics.length > 0 || selection.mode !== DEFAULTS.mode || selection.tag !== undefined;
 
   return (
     <form
@@ -147,6 +156,15 @@ function PracticePage() {
         </div>
       </fieldset>
 
+      <label className="choice mt-6">
+        <input
+          type="checkbox"
+          checked={selection.favorites}
+          onChange={(event) => change({ favorites: event.target.checked })}
+        />
+        <span className="font-semibold">Alleen mijn favorieten</span>
+      </label>
+
       <label className="mt-10 block">
         <span className="font-semibold">Aantal vragen</span>
         <input
@@ -175,7 +193,7 @@ function PracticePage() {
             <button
               type="button"
               className="button button-primary"
-              onClick={() => change({ mode: DEFAULTS.mode, topics: [], tag: undefined })}
+              onClick={() => change({ mode: DEFAULTS.mode, topics: [], favorites: false, tag: undefined })}
             >
               Filters wissen
             </button>

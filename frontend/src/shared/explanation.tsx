@@ -53,8 +53,8 @@ function BlockGroup({ blocks }: { blocks: AnswerBlock[] }) {
     case "term":
       return (
         <dl className="space-y-3">
-          {blocks.map((term) => (
-            <div key={term.label}>
+          {blocks.map((term, index) => (
+            <div key={index}>
               <dt className="font-semibold">{term.label}</dt>
               <dd>{term.text}</dd>
             </div>
@@ -64,8 +64,8 @@ function BlockGroup({ blocks }: { blocks: AnswerBlock[] }) {
     case "bullet":
       return (
         <ul className="list-disc space-y-2 pl-5">
-          {blocks.map((bullet) => (
-            <li key={bullet.text}>{bullet.text}</li>
+          {blocks.map((bullet, index) => (
+            <li key={index}>{bullet.text}</li>
           ))}
         </ul>
       );

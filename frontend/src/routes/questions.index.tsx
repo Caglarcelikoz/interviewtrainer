@@ -2,7 +2,7 @@ import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-quer
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { questionQuery, questionsQuery, topicsQuery } from "~/features/catalog/queries";
+import { type QuestionListSearch, questionQuery, questionsQuery, topicsQuery } from "~/features/catalog/queries";
 import { QuestionRowItem } from "~/features/catalog/question-row-item";
 import { moveBetweenRows } from "~/features/catalog/row-keys";
 import { SearchField } from "~/features/catalog/search-field";
@@ -10,12 +10,22 @@ import { useSearchHighlight } from "~/features/catalog/use-search-highlight";
 import { questionProgressQuery } from "~/features/progress/queries";
 import type { QuestionRow } from "~/shared/api";
 
+const VIEWS = [
+  { show: undefined, name: "Alles" },
+  { show: "favorites", name: "Favorieten" },
+  { show: "archived", name: "Archief" },
+] as const;
+
+/** Otherwise the router also marks "all" as current, because its address is part of every other one. */
+const EXACT = { exact: true };
+
 const DEFAULTS = { q: "", page: 1 };
 
 const search = z.object({
   // A search for a number arrives as a number.
   q: z.coerce.string().max(100).default(DEFAULTS.q).catch(DEFAULTS.q),
   topicId: z.uuid().optional().catch(undefined),
+  show: z.enum(["favorites", "archived"]).optional().catch(undefined),
   page: z.number().int().min(1).default(DEFAULTS.page).catch(DEFAULTS.page),
 });
 
@@ -64,7 +74,7 @@ function QuestionListPage() {
     setOpened({ list, first: false, ids: isOpen(id) ? ids.filter((other) => other !== id) : [...ids, id] });
   }
 
-  const showTopic = (topicId?: string) => navigate({ search: { q: selection.q, topicId, page: 1 } });
+  const showTopic = (topicId?: string) => navigate({ search: { ...selection, topicId, page: 1 } });
 
   return (
     <div className="page page-wide" onKeyDown={moveBetweenRows}>
@@ -79,6 +89,21 @@ function QuestionListPage() {
               navigate({ search: { ...selection, q, page: 1 }, replace: true, viewTransition: false })
             }
           />
+
+          <nav aria-label="Selectie" className="mt-5 flex flex-wrap gap-x-5 gap-y-1">
+            {VIEWS.map(({ show, name }) => (
+              <Link
+                key={name}
+                to="/questions"
+                search={{ ...selection, show, page: 1 }}
+                className="link"
+                activeOptions={EXACT}
+                aria-current={show === selection.show ? "true" : undefined}
+              >
+                {name}
+              </Link>
+            ))}
+          </nav>
 
           <label className="mt-6 block lg:hidden">
             <span className="font-semibold">Categorie</span>
@@ -97,11 +122,11 @@ function QuestionListPage() {
           </label>
 
           <nav aria-label="Categorieën" className="mt-8 hidden lg:block">
-            <TopicLink q={selection.q} name="Alle categorieën" count={total} active={!selection.topicId} />
+            <TopicLink selection={selection} name="Alle categorieën" count={total} active={!selection.topicId} />
             {topics.map(({ id, name, activeQuestionCount }) => (
               <TopicLink
                 key={id}
-                q={selection.q}
+                selection={selection}
                 topicId={id}
                 name={name}
                 count={activeQuestionCount}
@@ -113,21 +138,29 @@ function QuestionListPage() {
 
         <div>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p aria-live="polite">{summary(result.totalElements, selection.q)}</p>
-            {topic && (
-              <Link to="/practice" search={{ mode: "MIXED", size: 5, topics: [topic.id] }} className="button">
-                Oefen deze categorie
+            <p aria-live="polite">{summary(result.totalElements, selection)}</p>
+            <div className="flex flex-wrap gap-3">
+              {topic && (
+                <Link to="/practice" search={{ mode: "MIXED", size: 5, topics: [topic.id] }} className="button">
+                  Oefen deze categorie
+                </Link>
+              )}
+              {selection.show === "favorites" && result.totalElements > 0 && (
+                <Link to="/practice" search={{ favorites: true }} className="button">
+                  Oefen je favorieten
+                </Link>
+              )}
+              <Link to="/questions/new" search={{ topicId: selection.topicId }} className="button">
+                Nieuwe vraag
               </Link>
-            )}
+            </div>
           </div>
 
           <div ref={results}>
             {result.items.length === 0 ? (
               <div className="mt-8">
                 <p>
-                  {result.totalElements > 0
-                    ? "Deze pagina bestaat niet meer."
-                    : "Probeer een ander woord of zoek in alle categorieën."}
+                  {emptyText(result.totalElements, selection)}
                 </p>
                 <Link to="/questions" className="button mt-5">
                   Toon alle vragen
@@ -177,16 +210,15 @@ function QuestionListPage() {
   );
 }
 
-type TopicLinkProps = { q: string; topicId?: string; name: string; count: number; active: boolean };
+type TopicLinkProps = { selection: QuestionListSearch; topicId?: string; name: string; count: number; active: boolean };
 
-function TopicLink({ q, topicId, name, count, active }: TopicLinkProps) {
+function TopicLink({ selection, topicId, name, count, active }: TopicLinkProps) {
   return (
     <Link
       to="/questions"
-      search={{ q, topicId, page: 1 }}
+      search={{ ...selection, topicId, page: 1 }}
       className="topic-link"
-      // The router would also mark "all categories" as current, because its address is part of every other one.
-      activeProps={{ "aria-current": undefined }}
+      activeOptions={EXACT}
       aria-current={active ? "true" : undefined}
     >
       <span>{name}</span>
@@ -198,7 +230,7 @@ function TopicLink({ q, topicId, name, count, active }: TopicLinkProps) {
 /** Which answers are open. Another search or page starts with a closed list. */
 type Opened = { list: string; ids: string[]; first: boolean };
 
-const listName = ({ q, topicId, page }: { q: string; topicId?: string; page: number }) => JSON.stringify([q, topicId, page]);
+const listName = ({ q, topicId, show, page }: QuestionListSearch) => JSON.stringify([q, topicId, show, page]);
 
 /** Search results are one list with the best match on top, so they are not split up. */
 function groupByTopic(rows: QuestionRow[], isSearch: boolean) {
@@ -212,7 +244,15 @@ function groupByTopic(rows: QuestionRow[], isSearch: boolean) {
   return groups;
 }
 
-function summary(count: number, q: string): string {
+function emptyText(total: number, { q, topicId, show }: QuestionListSearch): string {
+  if (total > 0) return "Deze pagina bestaat niet meer.";
+  if (q || topicId) return "Probeer een ander woord of zoek in alle categorieën.";
+  if (show === "favorites") return "Je hebt nog geen favorieten. Klap een vraag open en kies Favoriet.";
+  return "Je archief is leeg.";
+}
+
+function summary(count: number, { q, show }: QuestionListSearch): string {
   const found = count === 0 ? "Geen vragen" : count === 1 ? "1 vraag" : `${count} vragen`;
-  return q ? `${found} met “${q}”` : found;
+  const place = show === "favorites" ? " in je favorieten" : show === "archived" ? " in je archief" : "";
+  return q ? `${found}${place} met “${q}”` : found + place;
 }

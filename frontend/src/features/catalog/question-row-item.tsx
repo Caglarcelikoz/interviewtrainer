@@ -5,6 +5,7 @@ import { ratingOf } from "~/features/practice/ratings";
 import type { QuestionProgress, QuestionRow } from "~/shared/api";
 import { Explanation } from "~/shared/explanation";
 import { formatMoment } from "~/shared/format";
+import { FavoriteButton, Star } from "./favorite";
 import { questionQuery } from "./queries";
 
 type QuestionRowItemProps = {
@@ -34,9 +35,15 @@ export function QuestionRowItem({ question, progress, showTopic, open, onToggle 
         onFocus={prepare}
       >
         <span className="question-prompt">{question.prompt}</span>
+        {question.favorite && (
+          <span>
+            <Star filled />
+            <span className="sr-only">Favoriet</span>
+          </span>
+        )}
         {showTopic && <span className="hidden text-soft sm:inline">{question.topicName}</span>}
         {rating && <span style={{ color: rating.color }}>{rating.label}</span>}
-        <svg viewBox="0 0 14 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <svg className="chevron" viewBox="0 0 14 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M1.5 1.5 7 7.2 12.5 1.5" />
         </svg>
       </button>
@@ -71,11 +78,15 @@ function QuickAnswer({ questionId }: { questionId: string }) {
     <>
       <p className="marker mb-4">{question.hint}</p>
       <Explanation explanation={question} />
-      <p className="mt-6">
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <FavoriteButton question={question} />
+        <Link to="/questions/$questionId/edit" params={{ questionId }} className="link">
+          Pas aan
+        </Link>
         <Link to="/questions/$questionId" params={{ questionId }} onClick={growIntoTitle} className="link">
           Open op een eigen pagina
         </Link>
-      </p>
+      </div>
     </>
   );
 }

@@ -1,12 +1,20 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FavoriteButton } from "~/features/catalog/favorite";
 import { questionQuery } from "~/features/catalog/queries";
+import { useQuestionFlags } from "~/features/catalog/use-question-flags";
+import { ratingOf } from "~/features/practice/ratings";
+import { reviewsQuery } from "~/features/progress/queries";
+import type { Question } from "~/shared/api";
 import { Explanation } from "~/shared/explanation";
+import { formatMoment } from "~/shared/format";
 
-export const Route = createFileRoute("/questions/$questionId")({
-  loader: async ({ context, params }) => {
-    await context.queryClient.ensureQueryData(questionQuery(params.questionId));
-  },
+export const Route = createFileRoute("/questions/$questionId/")({
+  loader: ({ context: { queryClient }, params }) =>
+    Promise.all([
+      queryClient.ensureQueryData(questionQuery(params.questionId)),
+      queryClient.prefetchQuery(reviewsQuery(params.questionId)),
+    ]),
   component: QuestionPage,
 });
 
@@ -30,6 +38,61 @@ function QuestionPage() {
       <div className="mt-10">
         <Explanation key={question.id} explanation={question} />
       </div>
+      <Manage key={`manage-${question.id}`} question={question} />
+      <Reviews questionId={question.id} />
     </article>
+  );
+}
+
+function Manage({ question }: { question: Question }) {
+  const flags = useQuestionFlags(question.id);
+  return (
+    <div className="mt-12 border-t border-line pt-6">
+      <p aria-live="polite" className="empty:hidden mb-4">
+        {question.archived && "Deze vraag staat in je archief. Ze komt niet meer in nieuwe rondes."}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <FavoriteButton question={question} />
+        <Link to="/questions/$questionId/edit" params={{ questionId: question.id }} className="button">
+          Pas aan
+        </Link>
+        <button
+          type="button"
+          className="button"
+          aria-disabled={flags.isPending}
+          onClick={() => !flags.isPending && flags.mutate({ archived: !question.archived })}
+        >
+          {question.archived ? "Haal uit het archief" : "Archiveer"}
+        </button>
+      </div>
+      {flags.isError && (
+        <p role="alert" className="mt-3 text-marker-red">
+          Dat is niet gelukt. Probeer het opnieuw.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Reviews({ questionId }: { questionId: string }) {
+  const { data: reviews = [] } = useQuery(reviewsQuery(questionId));
+  if (reviews.length === 0) return null;
+  return (
+    <section className="mt-12">
+      <h2 className="text-xl font-semibold">Je beoordelingen</h2>
+      <ul className="mt-3 border-t border-line">
+        {reviews.map(({ roundId, rating, note, reviewedAt }) => (
+          <li key={roundId} className="border-b border-line py-3">
+            <div className="flex justify-between gap-6">
+              <Link to="/rounds/$roundId/result" params={{ roundId }} className="link">
+                {formatMoment(reviewedAt)}
+              </Link>
+              <span style={{ color: ratingOf(rating).color }}>{ratingOf(rating).label}</span>
+            </div>
+            {note && <p className="marker mt-1 text-[1.4rem]">{note}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

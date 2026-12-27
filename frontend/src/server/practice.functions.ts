@@ -15,6 +15,7 @@ const roundRequest = z.object({
   size: z.number().int(),
   topicIds: z.array(z.uuid()).optional(),
   tags: z.array(z.string().max(50)).optional(),
+  favoriteOnly: z.boolean().optional(),
   sourceRoundId: z.uuid().optional(),
 });
 
