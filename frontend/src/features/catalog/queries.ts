@@ -1,0 +1,20 @@
+import { queryOptions } from "@tanstack/react-query";
+import { getQuestion, getTopics, searchQuestions } from "~/server/catalog.functions";
+import { orNotFound } from "~/shared/or-not-found";
+
+export const topicsQuery = queryOptions({ queryKey: ["topics"], queryFn: () => getTopics() });
+
+export type QuestionListSearch = { q: string; topicId?: string; page: number };
+
+/** Pages count from 1 in the address and from 0 in the API. */
+export const questionsQuery = ({ q, topicId, page }: QuestionListSearch) =>
+  queryOptions({
+    queryKey: ["questions", { q, topicId, page }],
+    queryFn: () => searchQuestions({ data: { q, topicId, page: page - 1 } }),
+  });
+
+export const questionQuery = (questionId: string) =>
+  queryOptions({
+    queryKey: ["questions", questionId],
+    queryFn: async () => orNotFound(await getQuestion({ data: { questionId } })),
+  });

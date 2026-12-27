@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PracticeRouteImport } from './routes/practice'
+import { Route as QuestionsIndexRouteImport } from './routes/questions.index'
+import { Route as QuestionsQuestionIdRouteImport } from './routes/questions.$questionId'
 import { Route as SystemDesignBasisRouteImport } from './routes/system-design.basis'
 import { Route as RoundsRoundIdIndexRouteImport } from './routes/rounds.$roundId.index'
 import { Route as RoundsRoundIdResultRouteImport } from './routes/rounds.$roundId.result'
@@ -23,6 +25,16 @@ const IndexRoute = IndexRouteImport.update({
 const PracticeRoute = PracticeRouteImport.update({
   id: '/practice',
   path: '/practice',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuestionsIndexRoute = QuestionsIndexRouteImport.update({
+  id: '/questions/',
+  path: '/questions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuestionsQuestionIdRoute = QuestionsQuestionIdRouteImport.update({
+  id: '/questions/$questionId',
+  path: '/questions/$questionId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SystemDesignBasisRoute = SystemDesignBasisRouteImport.update({
@@ -44,14 +56,18 @@ const RoundsRoundIdResultRoute = RoundsRoundIdResultRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
+  '/questions/': typeof QuestionsIndexRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/rounds/$roundId/': typeof RoundsRoundIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
+  '/questions': typeof QuestionsIndexRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/rounds/$roundId': typeof RoundsRoundIdIndexRoute
 }
@@ -59,7 +75,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/practice': typeof PracticeRoute
+  '/questions/$questionId': typeof QuestionsQuestionIdRoute
   '/system-design/basis': typeof SystemDesignBasisRoute
+  '/questions/': typeof QuestionsIndexRoute
   '/rounds/$roundId/result': typeof RoundsRoundIdResultRoute
   '/rounds/$roundId/': typeof RoundsRoundIdIndexRoute
 }
@@ -68,21 +86,27 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/practice'
+    | '/questions/$questionId'
     | '/system-design/basis'
+    | '/questions/'
     | '/rounds/$roundId/result'
     | '/rounds/$roundId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/practice'
+    | '/questions/$questionId'
     | '/system-design/basis'
+    | '/questions'
     | '/rounds/$roundId/result'
     | '/rounds/$roundId'
   id:
     | '__root__'
     | '/'
     | '/practice'
+    | '/questions/$questionId'
     | '/system-design/basis'
+    | '/questions/'
     | '/rounds/$roundId/result'
     | '/rounds/$roundId/'
   fileRoutesById: FileRoutesById
@@ -90,7 +114,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PracticeRoute: typeof PracticeRoute
+  QuestionsQuestionIdRoute: typeof QuestionsQuestionIdRoute
   SystemDesignBasisRoute: typeof SystemDesignBasisRoute
+  QuestionsIndexRoute: typeof QuestionsIndexRoute
   RoundsRoundIdResultRoute: typeof RoundsRoundIdResultRoute
   RoundsRoundIdIndexRoute: typeof RoundsRoundIdIndexRoute
 }
@@ -109,6 +135,20 @@ declare module '@tanstack/react-router' {
       path: '/practice'
       fullPath: '/practice'
       preLoaderRoute: typeof PracticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/questions/': {
+      id: '/questions/'
+      path: '/questions'
+      fullPath: '/questions/'
+      preLoaderRoute: typeof QuestionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/questions/$questionId': {
+      id: '/questions/$questionId'
+      path: '/questions/$questionId'
+      fullPath: '/questions/$questionId'
+      preLoaderRoute: typeof QuestionsQuestionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/system-design/basis': {
@@ -138,7 +178,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PracticeRoute: PracticeRoute,
+  QuestionsQuestionIdRoute: QuestionsQuestionIdRoute,
   SystemDesignBasisRoute: SystemDesignBasisRoute,
+  QuestionsIndexRoute: QuestionsIndexRoute,
   RoundsRoundIdResultRoute: RoundsRoundIdResultRoute,
   RoundsRoundIdIndexRoute: RoundsRoundIdIndexRoute,
 }

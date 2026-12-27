@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Item, Rating } from "~/shared/api";
-import { Explanation } from "./explanation";
+import { Explanation } from "~/shared/explanation";
 import { RATINGS } from "./ratings";
 import { useRoundShortcuts } from "./use-round-shortcuts";
 

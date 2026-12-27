@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
 import { z } from "zod";
-import { activeRoundQuery, messageFor, previewQuery, topicsQuery } from "~/features/practice/queries";
+import { topicsQuery } from "~/features/catalog/queries";
+import { activeRoundQuery, messageFor, previewQuery } from "~/features/practice/queries";
 import { startRound } from "~/server/practice.functions";
 import type { RoundRequest } from "~/shared/api";
 

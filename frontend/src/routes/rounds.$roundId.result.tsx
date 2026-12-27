@@ -79,7 +79,11 @@ function ResultPage() {
             return (
               <li key={item.itemId} className="border-b border-line py-5">
                 <div className="flex items-baseline justify-between gap-6">
-                  <h2 className="font-semibold">{item.prompt}</h2>
+                  <h2 className="font-semibold">
+                    <Link to="/questions/$questionId" params={{ questionId: item.questionId }} className="link">
+                      {item.prompt}
+                    </Link>
+                  </h2>
                   <span className="shrink-0 font-semibold" style={{ color: rating.color }}>
                     {rating.label}
                   </span>

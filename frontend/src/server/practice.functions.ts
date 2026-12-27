@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { Item, Preview, Result, Round, RoundResult, Topic } from "~/shared/api";
-import { callBackend } from "./backend.server";
+import type { Item, Preview, Result, Round, RoundResult } from "~/shared/api";
+import { callBackend, unwrap } from "./backend.server";
 
 // These schemas only guard the shape of the request. Spring Boot decides what is allowed.
 const roundId = z.object({ roundId: z.uuid() });
@@ -17,16 +17,6 @@ const roundRequest = z.object({
   tags: z.array(z.string().max(50)).optional(),
   sourceRoundId: z.uuid().optional(),
 });
-
-/** For reads that cannot be refused. */
-function unwrap<T>(result: Result<T>): T {
-  if (!result.ok) throw new Error("BACKEND_FAILED");
-  return result.data;
-}
-
-export const getTopics = createServerFn({ method: "GET" }).handler(async () =>
-  unwrap(await callBackend<Topic[]>("GET", "/topics")),
-);
 
 export const getActiveRound = createServerFn({ method: "GET" }).handler(async () =>
   unwrap(await callBackend<Round | null>("GET", "/rounds/active")),

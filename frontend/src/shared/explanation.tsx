@@ -1,5 +1,5 @@
-import type { AnswerBlock, Explanation as ExplanationData } from "~/shared/api";
-import { ArchitectureDiagram } from "~/shared/diagram/architecture-diagram";
+import type { AnswerBlock, Explanation as ExplanationData } from "./api";
+import { ArchitectureDiagram } from "./diagram/architecture-diagram";
 
 /** Neighbouring terms and bullets belong in one list. */
 function groupBlocks(blocks: AnswerBlock[]): AnswerBlock[][] {

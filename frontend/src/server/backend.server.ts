@@ -25,3 +25,9 @@ export async function callBackend<T>(method: "GET" | "POST" | "PUT", path: strin
   }
   throw new Error("BACKEND_FAILED");
 }
+
+/** For reads that are only refused when something is wrong with our own request. */
+export function unwrap<T>(result: Result<T>): T {
+  if (!result.ok) throw new Error("BACKEND_FAILED");
+  return result.data;
+}

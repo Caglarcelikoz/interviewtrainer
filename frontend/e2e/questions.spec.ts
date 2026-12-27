@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+
+test("find a question by category, read it and go back to the same list", async ({ page }) => {
+  await page.goto("/questions");
+  await expect(page.getByText("48 vragen", { exact: true })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Categorieën" }).getByRole("link", { name: /^React/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("React");
+  await expect(page.getByText("6 vragen", { exact: true })).toBeVisible();
+
+  const question = page.locator(".question-row").nth(2);
+  const prompt = await question.textContent();
+  await question.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(prompt!);
+  await expect(page.getByText("Het verschil:")).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByText("6 vragen", { exact: true })).toBeVisible();
+});
+
+test("search while typing and keep the search after a refresh", async ({ page }) => {
+  await page.goto("/questions");
+  const search = page.getByRole("searchbox");
+  await search.fill("strict mode");
+  await expect(page.getByRole("link", { name: "Waarom lijkt een effect twee keer te starten in Strict Mode?" })).toBeVisible();
+  await expect(page).toHaveURL(/q=strict/);
+  await page.reload();
+  await expect(search).toHaveValue("strict mode");
+
+  await search.fill("bestaatniet");
+  await expect(page.getByText("Geen vragen met “bestaatniet”")).toBeVisible();
+  await page.getByRole("link", { name: "Toon alle vragen" }).click();
+  await expect(search).toHaveValue("");
+  await expect(page.getByText("48 vragen", { exact: true })).toBeVisible();
+});
+
+test("start practising the category that is open", async ({ page }) => {
+  await page.goto("/questions");
+  await page.getByRole("navigation", { name: "Categorieën" }).getByRole("link", { name: /^Angular/ }).click();
+  await page.getByRole("link", { name: "Oefen deze categorie" }).click();
+  await expect(page.getByRole("checkbox", { name: /Angular/ })).toBeChecked();
+});
+
+test("choose a category on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/questions");
+  await page.getByRole("combobox", { name: "Categorie" }).selectOption({ label: "React (6)" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("React");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("an unknown question gives a clear page", async ({ page }) => {
+  for (const id of ["00000000-0000-4000-8000-000000000000", "geen-id"]) {
+    await page.goto(`/questions/${id}`);
+    await expect(page.getByText("Deze pagina staat niet op het bord.")).toBeVisible();
+  }
+});

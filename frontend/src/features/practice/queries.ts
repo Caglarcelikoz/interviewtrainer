@@ -1,21 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
-import { notFound } from "@tanstack/react-router";
 import {
   getActiveRound,
   getRound,
   getRoundResult,
-  getTopics,
   previewRound,
 } from "~/server/practice.functions";
-import type { Problem, Result, RoundRequest } from "~/shared/api";
-
-function orNotFound<T>(result: Result<T>): T {
-  if (result.ok) return result.data;
-  if (result.problem.status === 404 || result.problem.status === 400) throw notFound();
-  throw new Error(result.problem.code ?? "BACKEND_FAILED");
-}
-
-export const topicsQuery = queryOptions({ queryKey: ["topics"], queryFn: () => getTopics() });
+import type { Problem, RoundRequest } from "~/shared/api";
+import { orNotFound } from "~/shared/or-not-found";
 
 /** Always asked again, because a round can be finished in another tab. */
 export const activeRoundQuery = queryOptions({
