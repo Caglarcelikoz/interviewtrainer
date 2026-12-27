@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refuses AI attribution and private names in commit messages.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+exec python3 scripts/check_commit.py message "$1"
