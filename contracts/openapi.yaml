@@ -21,6 +21,8 @@ paths:
         - { name: q, in: query, description: "Every word has to appear in the question, matches in the prompt come first", schema: { type: string, maxLength: 100 } }
         - { name: topicId, in: query, schema: { type: string, format: uuid } }
         - { name: tag, in: query, schema: { type: string, maxLength: 50 } }
+        - { name: favorite, in: query, schema: { type: boolean, default: false } }
+        - { name: archived, in: query, description: Shows only archived questions, schema: { type: boolean, default: false } }
         - { name: page, in: query, description: The first page is 0, schema: { type: integer, minimum: 0, default: 0 } }
         - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
       responses:
@@ -30,6 +32,19 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/QuestionPage" }
         default: { $ref: "#/components/responses/Problem" }
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionWrite" }
+      responses:
+        "201":
+          description: The new question
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionView" }
+        default: { $ref: "#/components/responses/Problem" }
 
   /questions/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
@@ -37,6 +52,35 @@ paths:
       responses:
         "200":
           description: The question with its explanation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionView" }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionEdit" }
+      responses:
+        "200":
+          description: The changed question. 409 STALE_VERSION when it was changed in the meantime.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionView" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /questions/{id}/flags:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    patch:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionFlags" }
+      responses:
+        "200":
+          description: The question with its flags. Its version stays the same.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/QuestionView" }
@@ -147,6 +191,16 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/QuestionProgress" } }
 
+  /progress/questions/{id}/reviews:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get:
+      responses:
+        "200":
+          description: The latest reviews of one question, newest first
+          content:
+            application/json:
+              schema: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/PastReview" } }
+
 components:
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -197,16 +251,17 @@ components:
 
     QuestionRow:
       type: object
-      required: [id, topicId, topicName, prompt]
+      required: [id, topicId, topicName, prompt, favorite]
       properties:
         id: { type: string, format: uuid }
         topicId: { type: string, format: uuid }
         topicName: { type: string }
         prompt: { type: string }
+        favorite: { type: boolean }
 
     QuestionView:
       type: object
-      required: [id, topicId, topicName, prompt, hint, blocks, diagram, sourceUrl]
+      required: [id, topicId, topicName, prompt, hint, blocks, diagram, sourceUrl, tags, favorite, archived, version]
       properties:
         id: { type: string, format: uuid }
         topicId: { type: string, format: uuid }
@@ -217,6 +272,37 @@ components:
         diagram:
           oneOf: [{ $ref: "#/components/schemas/Diagram" }, { type: "null" }]
         sourceUrl: { type: [string, "null"] }
+        tags: { type: array, items: { type: string } }
+        favorite: { type: boolean }
+        archived: { type: boolean }
+        version: { type: integer }
+
+    QuestionWrite:
+      type: object
+      description: Needs either topicId or newTopicName
+      required: [prompt, blocks]
+      properties:
+        topicId: { type: string, format: uuid }
+        newTopicName: { type: string, maxLength: 100 }
+        prompt: { type: string, minLength: 1, maxLength: 500 }
+        hint: { type: string, maxLength: 300 }
+        blocks: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/AnswerBlock" } }
+        sourceUrl: { type: string, pattern: "^https://" }
+        tags: { type: array, maxItems: 20, items: { type: string, maxLength: 50 } }
+
+    QuestionEdit:
+      type: object
+      required: [version, question]
+      properties:
+        version: { type: integer, description: The version the candidate started from }
+        question: { $ref: "#/components/schemas/QuestionWrite" }
+
+    QuestionFlags:
+      type: object
+      description: A flag that is left out does not change
+      properties:
+        favorite: { type: boolean }
+        archived: { type: boolean }
 
     RoundRequest:
       type: object
@@ -457,6 +543,15 @@ components:
         lastRating: { $ref: "#/components/schemas/Rating" }
         attempts: { type: integer }
         nextDueAt: { type: string, format: date-time }
+
+    PastReview:
+      type: object
+      required: [roundId, rating, note, reviewedAt]
+      properties:
+        roundId: { type: string, format: uuid }
+        rating: { $ref: "#/components/schemas/Rating" }
+        note: { type: [string, "null"] }
+        reviewedAt: { type: string, format: date-time }
 
     Problem:
       type: object

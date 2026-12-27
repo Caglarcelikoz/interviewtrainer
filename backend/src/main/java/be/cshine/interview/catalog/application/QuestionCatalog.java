@@ -30,7 +30,7 @@ public class QuestionCatalog {
         return finder.findActiveIds(filter);
     }
 
-    /** Active questions, in the order of their topics. */
+    /** Best matches first, then in the order of their topics. */
     @Transactional(readOnly = true)
     public QuestionPage search(QuestionSearch search) {
         return finder.search(search);

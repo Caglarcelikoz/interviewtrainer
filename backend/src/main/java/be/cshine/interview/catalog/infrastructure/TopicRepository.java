@@ -2,6 +2,7 @@ package be.cshine.interview.catalog.infrastructure;
 
 import be.cshine.interview.catalog.domain.Topic;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -26,4 +27,9 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
             order by t.sortOrder
             """)
     List<TopicWithCount> findAllWithActiveCount();
+
+    Optional<Topic> findFirstByNameIgnoreCaseOrderBySortOrder(String name);
+
+    @Query("select coalesce(max(t.sortOrder), 0) from Topic t")
+    int findLastSortOrder();
 }

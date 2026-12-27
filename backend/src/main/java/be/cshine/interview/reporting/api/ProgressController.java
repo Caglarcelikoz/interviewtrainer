@@ -3,6 +3,7 @@ package be.cshine.interview.reporting.api;
 import be.cshine.interview.practice.domain.Rating;
 import be.cshine.interview.reporting.application.TopicProgress;
 import be.cshine.interview.reporting.infrastructure.ProgressQueries;
+import be.cshine.interview.reporting.infrastructure.ProgressQueries.PastReview;
 import be.cshine.interview.reporting.infrastructure.ProgressQueries.PlannedDay;
 import be.cshine.interview.reporting.infrastructure.ProgressQueries.QuestionProgress;
 import be.cshine.interview.reporting.infrastructure.ProgressQueries.RecentRound;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,6 +23,7 @@ class ProgressController {
 
     private static final int ATTENTION_TOPICS = 3;
     private static final int RECENT_ROUNDS = 5;
+    private static final int RECENT_REVIEWS = 20;
 
     private final ProgressQueries queries;
     private final Clock clock;
@@ -54,6 +57,12 @@ class ProgressController {
     @GetMapping("/questions")
     List<QuestionProgress> questions() {
         return queries.questions();
+    }
+
+    /** Empty for a question that was never reviewed. */
+    @GetMapping("/questions/{id}/reviews")
+    List<PastReview> reviews(@PathVariable UUID id) {
+        return queries.reviews(id, RECENT_REVIEWS);
     }
 
     record ProgressSummaryView(

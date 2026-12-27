@@ -37,6 +37,8 @@ public class ProgressQueries {
 
     public record QuestionProgress(UUID questionId, Rating lastRating, int attempts, Instant nextDueAt) {}
 
+    public record PastReview(UUID roundId, Rating rating, String note, Instant reviewedAt) {}
+
     private final JdbcClient jdbc;
 
     ProgressQueries(JdbcClient jdbc) {
@@ -111,6 +113,26 @@ public class ProgressQueries {
                         Rating.valueOf(row.getString("last_rating")),
                         row.getInt("attempts"),
                         instant(row, "next_due_at")))
+                .list();
+    }
+
+    /** Newest first. */
+    public List<PastReview> reviews(UUID questionId, int limit) {
+        return jdbc.sql(
+                        """
+                        SELECT i.round_id, v.rating, v.note, v.reviewed_at
+                        FROM review v JOIN round_item i ON i.id = v.round_item_id
+                        WHERE i.question_id = :questionId
+                        ORDER BY v.reviewed_at DESC, v.id
+                        LIMIT :limit
+                        """)
+                .param("questionId", questionId)
+                .param("limit", limit)
+                .query((row, index) -> new PastReview(
+                        row.getObject("round_id", UUID.class),
+                        Rating.valueOf(row.getString("rating")),
+                        row.getString("note"),
+                        instant(row, "reviewed_at")))
                 .list();
     }
 

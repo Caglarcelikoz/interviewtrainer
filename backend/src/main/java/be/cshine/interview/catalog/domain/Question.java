@@ -12,11 +12,16 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Aggregate root for the content of a question. */
+/**
+ * Aggregate root for the content of a question. Saves only the columns that changed, so an edit never writes back an
+ * old value of the favourite or archive flag.
+ */
 @Entity
+@DynamicUpdate
 public class Question {
 
     public static final int MAX_PROMPT_LENGTH = 500;
@@ -70,6 +75,10 @@ public class Question {
 
     public void edit(QuestionContent content, Instant now) {
         apply(content, now);
+    }
+
+    public void moveTo(Topic topic) {
+        this.topic = topic;
     }
 
     /** Adds a walkthrough to a diagram that has none. Leaves a diagram alone that was changed or removed. */

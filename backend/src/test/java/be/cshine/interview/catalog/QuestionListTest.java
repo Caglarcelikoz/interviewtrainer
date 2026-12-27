@@ -73,7 +73,7 @@ class QuestionListTest {
 
     @Test
     void showsOneTag() {
-        var search = new QuestionSearch("", null, "classic-case", 0, 50);
+        var search = new QuestionSearch("", null, "classic-case", null, null, 0, 50);
 
         assertThat(catalog.search(search).items()).hasSize(12).allMatch(row -> row.prompt().startsWith("Ontwerp"));
     }
@@ -148,6 +148,6 @@ class QuestionListTest {
     }
 
     private QuestionPage search(String q, UUID topicId, int page, int size) {
-        return catalog.search(new QuestionSearch(q, topicId, null, page, size));
+        return catalog.search(new QuestionSearch(q, topicId, null, null, null, page, size));
     }
 }

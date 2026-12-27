@@ -48,11 +48,15 @@ public class QuestionFinder {
     /** Every word has to appear somewhere in the question: its topic, prompt, hint or explanation. */
     public QuestionPage search(QuestionSearch search) {
         var from = new StringBuilder(
-                " FROM question q JOIN topic t ON t.id = q.topic_id WHERE q.archived_at IS NULL");
+                " FROM question q JOIN topic t ON t.id = q.topic_id WHERE q.archived_at IS "
+                        + (search.archived() ? "NOT NULL" : "NULL"));
         Map<String, Object> params = new HashMap<>();
         if (search.topicId() != null) {
             from.append(" AND q.topic_id = :topicId");
             params.put("topicId", search.topicId());
+        }
+        if (search.favorite()) {
+            from.append(" AND q.favorite");
         }
         if (search.tag() != null) {
             from.append(" AND :tag = ANY (q.tags)");
@@ -79,7 +83,7 @@ public class QuestionFinder {
         }
 
         long total = jdbc.sql("SELECT count(*)" + from).params(params).query(Long.class).single();
-        List<QuestionRow> items = jdbc.sql("SELECT q.id, q.topic_id, t.name AS topic_name, q.prompt" + from
+        List<QuestionRow> items = jdbc.sql("SELECT q.id, q.topic_id, t.name AS topic_name, q.prompt, q.favorite" + from
                         // The id makes the order complete, so a question never appears on two pages.
                         + " ORDER BY " + bestMatchFirst + "t.sort_order, q.source_key NULLS LAST, q.created_at, q.id"
                         + " LIMIT :size OFFSET :offset")
