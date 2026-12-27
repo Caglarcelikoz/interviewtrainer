@@ -4,6 +4,8 @@ async function startRound(page: Page, size: number) {
   await page.goto(`/practice?size=${size}`);
   await page.getByRole("button", { name: "Start de ronde" }).click();
   await expect(page).toHaveURL(/\/rounds\/[0-9a-f-]+$/);
+  // The address changes before the question is on the screen, and keys only work from then on.
+  await expect(page.getByRole("button", { name: /Toon uitleg/ })).toBeVisible();
 }
 
 test("practise, continue after a refresh, see the result and repeat the difficult question", async ({ page }) => {
