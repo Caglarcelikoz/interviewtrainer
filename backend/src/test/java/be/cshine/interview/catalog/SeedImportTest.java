@@ -3,7 +3,7 @@ package be.cshine.interview.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import be.cshine.interview.PostgresTestConfiguration;
+import be.cshine.interview.IntegrationTest;
 import be.cshine.interview.catalog.application.SeedImportException;
 import be.cshine.interview.catalog.application.SeedImporter;
 import be.cshine.interview.catalog.domain.AnswerBlock;
@@ -21,12 +21,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-@SpringBootTest
-@Import(PostgresTestConfiguration.class)
+@IntegrationTest
 class SeedImportTest {
 
     private static final Path SAMPLE = Path.of("../seed/sample/questions.jsonl");
@@ -45,7 +42,7 @@ class SeedImportTest {
 
     @BeforeEach
     void emptyDatabase() {
-        jdbc.execute("TRUNCATE question, topic");
+        jdbc.execute("TRUNCATE topic CASCADE");
     }
 
     @Test

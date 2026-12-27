@@ -1,6 +1,8 @@
 package be.cshine.interview.catalog.infrastructure;
 
 import be.cshine.interview.catalog.domain.Question;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -13,4 +15,7 @@ public interface QuestionRepository extends JpaRepository<Question, UUID> {
 
     @Query("select q.sourceKey from Question q where q.sourceKey is not null")
     Set<String> findAllSourceKeys();
+
+    @Query("select q from Question q join fetch q.topic where q.id in :ids")
+    List<Question> findAllWithTopic(Collection<UUID> ids);
 }
