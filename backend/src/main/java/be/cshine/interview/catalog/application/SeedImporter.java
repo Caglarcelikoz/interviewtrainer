@@ -1,0 +1,57 @@
+package be.cshine.interview.catalog.application;
+
+import be.cshine.interview.catalog.domain.Question;
+import be.cshine.interview.catalog.domain.Topic;
+import be.cshine.interview.catalog.infrastructure.QuestionRepository;
+import be.cshine.interview.catalog.infrastructure.TopicRepository;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Adds questions that are not in the database yet. Never updates or deletes existing ones. */
+@Service
+public class SeedImporter {
+
+    public record Result(int added, int skipped) {}
+
+    private final SeedFileReader reader;
+    private final TopicRepository topics;
+    private final QuestionRepository questions;
+    private final Clock clock;
+
+    SeedImporter(SeedFileReader reader, TopicRepository topics, QuestionRepository questions, Clock clock) {
+        this.reader = reader;
+        this.topics = topics;
+        this.questions = questions;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public Result importFrom(Path path) {
+        List<SeedFileReader.Entry> entries = reader.read(path);
+        Set<String> existingKeys = questions.findAllSourceKeys();
+        Map<String, Topic> topicsBySlug =
+                topics.findAll().stream().collect(Collectors.toMap(Topic::getSlug, Function.identity()));
+        Instant now = clock.instant();
+
+        int added = 0;
+        for (SeedFileReader.Entry entry : entries) {
+            SeedRecord seed = entry.source();
+            if (existingKeys.contains(seed.key())) {
+                continue;
+            }
+            Topic topic = topicsBySlug.computeIfAbsent(
+                    seed.chapter(), slug -> topics.save(new Topic(slug, seed.topic(), seed.topicOrder(), now)));
+            questions.save(new Question(topic, seed.key(), entry.content(), now));
+            added++;
+        }
+        return new Result(added, entries.size() - added);
+    }
+}

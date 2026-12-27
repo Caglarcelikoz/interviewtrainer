@@ -1,0 +1,5 @@
+# Fills the database at startup. Run scripts/export_questions.py to create the full private set.
+interview:
+  seed:
+    enabled: ${SEED_ENABLED:true}
+    path: ${SEED_PATH:../seed/sample/questions.jsonl}
