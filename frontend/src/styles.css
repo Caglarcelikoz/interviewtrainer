@@ -1,0 +1,273 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource/caveat/500.css";
+
+@theme {
+  --font-sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-hand: "Caveat", cursive;
+
+  --color-board: #f7f9fa;
+  --color-dots: #d3dbe0;
+  --color-paper: #ffffff;
+  --color-ink: #1b2430;
+  --color-soft: #55616e;
+  --color-line: #cdd5db;
+  --color-faint: #c3ccd3;
+
+  --color-marker-red: #b3261e;
+  --color-marker-amber: #8a5200;
+  --color-marker-green: #1f7a4d;
+  --color-marker-blue: #1c5fc4;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background-color: var(--color-board);
+    background-image: radial-gradient(var(--color-dots) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  body {
+    min-height: 100dvh;
+    color: var(--color-ink);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marker-blue);
+    outline-offset: 3px;
+  }
+  button:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 48rem;
+    margin-inline: auto;
+    padding: 1.25rem 1.25rem 0;
+  }
+  .page {
+    max-width: 48rem;
+    margin-inline: auto;
+    padding: clamp(2.5rem, 7vh, 5rem) 1.25rem 5rem;
+  }
+  .title {
+    max-width: 22ch;
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  /* Handwriting is only for hints, own notes and diagram labels. */
+  .marker {
+    font-family: var(--font-hand);
+    font-size: 1.9rem;
+    line-height: 1.2;
+    color: var(--color-marker-blue);
+  }
+
+  /* Uneven corners, like a box drawn in one go. */
+  .sketch,
+  .button,
+  .choice,
+  .chip {
+    border-width: 2px;
+    border-radius: 14px 10px 16px 9px;
+    background: var(--color-paper);
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0.5rem 1.15rem;
+    border-color: var(--color-ink);
+    font-weight: 600;
+    transition: translate 120ms ease-out;
+  }
+  .button:hover {
+    translate: 0 -2px;
+  }
+  .button:active {
+    translate: 0 1px;
+  }
+  .button[aria-disabled="true"] {
+    cursor: progress;
+    translate: none;
+    opacity: 0.6;
+  }
+  .button-primary {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  kbd {
+    font: inherit;
+    font-size: 0.8em;
+    font-weight: 400;
+  }
+  @media (hover: none) {
+    kbd {
+      display: none;
+    }
+  }
+
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-color: var(--color-line);
+    cursor: pointer;
+  }
+  .choice input {
+    margin-top: 0.35rem;
+    accent-color: var(--color-ink);
+  }
+  .choice:has(:checked) {
+    border-color: var(--color-ink);
+  }
+  .chip {
+    padding: 0.35rem 0.85rem;
+    border-color: var(--color-line);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip:has(:checked) {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  :is(.choice, .chip):has(:focus-visible) {
+    outline: 3px solid var(--color-marker-blue);
+    outline-offset: 3px;
+  }
+  .choice :focus-visible {
+    outline: none;
+  }
+
+  .field {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: 2px solid var(--color-soft);
+    border-radius: 8px;
+    background: var(--color-paper);
+  }
+  .field.w-24 {
+    width: 6rem;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  .link:hover,
+  .link[aria-current] {
+    text-decoration-thickness: 3px;
+  }
+  .code {
+    overflow-x: auto;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    background: var(--color-paper);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  /* Stays in reach while reading a long explanation. */
+  .ratings {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 2rem;
+    padding-block: 0.9rem;
+    background: var(--color-board);
+  }
+  @media (min-width: 40rem) {
+    .ratings {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    padding: 0.5rem 1rem;
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .draw {
+    stroke-dasharray: 1;
+    animation: draw 420ms ease-out both;
+  }
+  .question {
+    view-transition-name: question;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+  }
+  /* The old question is wiped off the board, the new one is written from the left. */
+  ::view-transition-group(question) {
+    animation-duration: 260ms;
+  }
+  ::view-transition-old(question) {
+    animation: wipe-out 200ms ease-in both;
+  }
+  ::view-transition-new(question) {
+    animation: write-in 380ms 120ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .button {
+    transition: none;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes wipe-out {
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes write-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
