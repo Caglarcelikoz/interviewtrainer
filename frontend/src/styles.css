@@ -18,6 +18,15 @@
   --color-marker-amber: #8a5200;
   --color-marker-green: #1f7a4d;
   --color-marker-blue: #1c5fc4;
+
+  /* Diagrams. Ratings never appear inside one, because green and blue mean something else there. */
+  --color-direct: #1c5fc4;
+  --color-async: #6b3fa0;
+  --color-store: #1f7a4d;
+  --color-store-fill: #eaf6ef;
+  --color-cache: #8f6b00;
+  --color-cache-fill: #fff6d1;
+  --color-new: #c2410c;
 }
 
 @layer base {
@@ -202,6 +211,88 @@
     }
   }
 
+  .page-wide,
+  body:has(.page-wide) .site-header {
+    max-width: 70rem;
+  }
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .steps .button {
+    border-color: var(--color-line);
+  }
+  .steps .button[aria-current] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .diagram-scroll {
+    overflow-x: auto;
+  }
+  .diagram {
+    width: 100%;
+    min-width: 46rem;
+    height: auto;
+  }
+  .diagram-node {
+    transition: transform 520ms cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  .diagram-title,
+  .diagram-subtitle {
+    fill: var(--color-ink);
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .diagram-subtitle {
+    fill: var(--color-soft);
+    font-size: 16px;
+    font-weight: 400;
+  }
+  .diagram-label {
+    font-family: var(--font-hand);
+    font-size: 25px;
+    paint-order: stroke;
+    stroke: var(--color-board);
+    stroke-width: 5px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.4rem;
+    margin-top: 0.75rem;
+    font-size: 0.95rem;
+  }
+  .legend li::before {
+    content: "";
+    display: inline-block;
+    width: 1.6rem;
+    margin-right: 0.5rem;
+    border-top: 4px solid var(--mark);
+    vertical-align: middle;
+  }
+  .legend .legend-dashed::before {
+    border-top-style: dashed;
+  }
+
+  .board-dialog {
+    width: min(96vw, 100rem);
+    max-width: none;
+    max-height: 96dvh;
+    margin: auto;
+    padding: 1.25rem;
+    overflow: auto;
+    border: 2px solid var(--color-ink);
+    border-radius: 14px 10px 16px 9px;
+    background: var(--color-board);
+    color: var(--color-ink);
+  }
+  .board-dialog::backdrop {
+    background: rgb(27 36 48 / 0.55);
+  }
+
   .skip-link {
     position: absolute;
     left: 1rem;
@@ -219,6 +310,14 @@
   .draw {
     stroke-dasharray: 1;
     animation: draw 420ms ease-out both;
+  }
+  /* First the blocks move, then the new parts are drawn. */
+  .draw-node {
+    animation-delay: 260ms;
+  }
+  .draw-edge {
+    animation-duration: 560ms;
+    animation-delay: 480ms;
   }
   .question {
     view-transition-name: question;
@@ -245,7 +344,8 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
-  .button {
+  .button,
+  .diagram-node {
     transition: none;
   }
 }

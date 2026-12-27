@@ -1,4 +1,5 @@
-import type { AnswerBlock, Diagram, Explanation as ExplanationData } from "~/shared/api";
+import type { AnswerBlock, Explanation as ExplanationData } from "~/shared/api";
+import { ArchitectureDiagram } from "~/shared/diagram/architecture-diagram";
 
 /** Neighbouring terms and bullets belong in one list. */
 function groupBlocks(blocks: AnswerBlock[]): AnswerBlock[][] {
@@ -19,7 +20,7 @@ export function Explanation({ explanation }: { explanation: ExplanationData }) {
       {groupBlocks(explanation.blocks).map((group, index) => (
         <BlockGroup key={index} blocks={group} />
       ))}
-      {explanation.diagram && <Connections diagram={explanation.diagram} />}
+      {explanation.diagram && <ArchitectureDiagram diagram={explanation.diagram} label="Schema van de oplossing" />}
       {explanation.sourceUrl && (
         <p>
           <a href={explanation.sourceUrl} target="_blank" rel="noreferrer" className="link">
@@ -89,22 +90,4 @@ function BlockGroup({ blocks }: { blocks: AnswerBlock[] }) {
     case "text":
       return <p>{block.text}</p>;
   }
-}
-
-/** The text version of a diagram. The drawing itself follows with the system design screens. */
-function Connections({ diagram }: { diagram: Diagram }) {
-  const titles = new Map(diagram.nodes.map((node) => [node.id, node.title]));
-  return (
-    <details>
-      <summary className="cursor-pointer font-semibold">Verbindingen in het schema ({diagram.edges.length})</summary>
-      <ul className="mt-3 list-disc space-y-1 pl-5">
-        {diagram.edges.map((edge, index) => (
-          <li key={index}>
-            {titles.get(edge.source)} → {titles.get(edge.target)}: {edge.label}
-            {edge.asyncEdge && " (op de achtergrond)"}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
 }

@@ -1,0 +1,530 @@
+{
+  "opening": "Ik wil eerst één gebruikersactie van begin tot eind tekenen. Hoeveel mensen doen dit op het drukste moment? Wat moet meteen kloppen, wat mag even achterlopen en wat mag later gebeuren?",
+  "intro": "Gebruik de vijf stappen als keuzemenu. Begin bij de basis en voeg alleen toe wat je kunt verantwoorden. In dit voorbeeld verkoop je tickets. Dezelfde vragen werken ook voor een webshop, een boekenapp of een oefenplatform.",
+  "steps": [
+    {
+      "title": "Basis",
+      "explanation": "Ik teken eerst één gebruikersactie. Een klant bestelt twee tickets. De API controleert wie de klant is en schrijft de bestelling en de voorraadwijziging samen weg. Zodra de transactie slaagt, mag de klant een bevestiging zien.",
+      "diagram": {
+        "nodes": [
+          {
+            "id": "client",
+            "x": 180,
+            "y": 86,
+            "title": "Client",
+            "subtitle": "browser of app",
+            "type": "service"
+          },
+          {
+            "id": "api",
+            "x": 524,
+            "y": 86,
+            "title": "API",
+            "subtitle": "regels en rechten",
+            "type": "service"
+          },
+          {
+            "id": "postgresql",
+            "x": 868,
+            "y": 86,
+            "title": "PostgreSQL",
+            "subtitle": "betrouwbare opslag",
+            "type": "store"
+          }
+        ],
+        "edges": [
+          {
+            "source": "client",
+            "target": "api",
+            "asyncEdge": false,
+            "label": "HTTPS"
+          },
+          {
+            "source": "api",
+            "target": "postgresql",
+            "asyncEdge": false,
+            "label": "SQL"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Spreiden",
+      "explanation": "Eén API-server haalt de piek niet of moet tijdens een deploy offline kunnen. Ik zet identieke instances achter een load balancer. Elke instance kan elk request afhandelen. Orders en sessies mogen dus niet alleen in het geheugen van één server zitten.",
+      "diagram": {
+        "nodes": [
+          {
+            "id": "client",
+            "x": 180,
+            "y": 86,
+            "title": "Client",
+            "subtitle": "browser of app",
+            "type": "service"
+          },
+          {
+            "id": "load-balancer",
+            "x": 524,
+            "y": 86,
+            "title": "Load balancer",
+            "subtitle": "kiest gezonde instance",
+            "type": "service"
+          },
+          {
+            "id": "api",
+            "x": 868,
+            "y": 86,
+            "title": "API × N",
+            "subtitle": "zelfde code per instance",
+            "type": "service"
+          },
+          {
+            "id": "postgresql",
+            "x": 524,
+            "y": 260,
+            "title": "PostgreSQL",
+            "subtitle": "orders + voorraad",
+            "type": "store"
+          }
+        ],
+        "edges": [
+          {
+            "source": "client",
+            "target": "load-balancer",
+            "asyncEdge": false,
+            "label": "HTTPS"
+          },
+          {
+            "source": "load-balancer",
+            "target": "api",
+            "asyncEdge": false,
+            "label": "route"
+          },
+          {
+            "source": "api",
+            "target": "postgresql",
+            "asyncEdge": false,
+            "label": "lees / schrijf"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Lezen",
+      "explanation": "Klanten bekijken dezelfde voorstelling veel vaker dan ze boeken. Ik cache titel, datum en zaal. Bij een miss leest de API de database en vult Redis. Bij aankoop controleert de database de echte voorraad. Redis beslist nooit wie het laatste ticket krijgt.",
+      "diagram": {
+        "nodes": [
+          {
+            "id": "client",
+            "x": 180,
+            "y": 86,
+            "title": "Client",
+            "subtitle": "browser of app",
+            "type": "service"
+          },
+          {
+            "id": "load-balancer",
+            "x": 524,
+            "y": 86,
+            "title": "Load balancer",
+            "subtitle": "kiest gezonde instance",
+            "type": "service"
+          },
+          {
+            "id": "api",
+            "x": 868,
+            "y": 86,
+            "title": "API × N",
+            "subtitle": "zelfde code per instance",
+            "type": "service"
+          },
+          {
+            "id": "postgresql",
+            "x": 524,
+            "y": 260,
+            "title": "PostgreSQL",
+            "subtitle": "orders + voorraad",
+            "type": "store"
+          },
+          {
+            "id": "redis",
+            "x": 868,
+            "y": 260,
+            "title": "Redis",
+            "subtitle": "vaak gelezen data",
+            "type": "cache"
+          }
+        ],
+        "edges": [
+          {
+            "source": "client",
+            "target": "load-balancer",
+            "asyncEdge": false,
+            "label": "HTTPS"
+          },
+          {
+            "source": "load-balancer",
+            "target": "api",
+            "asyncEdge": false,
+            "label": "route"
+          },
+          {
+            "source": "api",
+            "target": "postgresql",
+            "asyncEdge": false,
+            "label": "lees / schrijf"
+          },
+          {
+            "source": "api",
+            "target": "redis",
+            "asyncEdge": false,
+            "label": "cache?"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Achtergrond",
+      "explanation": "Het ticket moet direct vastliggen. De PDF mag later komen. Ik schrijf de bestelling en een verzendopdracht in dezelfde transactie. Een relay zet de opdracht op de queue. Een worker maakt de PDF en mailt ze. Bij een retry gebruik ik dezelfde opdracht-ID om dubbel werk te vermijden.",
+      "diagram": {
+        "nodes": [
+          {
+            "id": "client",
+            "x": 180,
+            "y": 86,
+            "title": "Client",
+            "subtitle": "browser of app",
+            "type": "service"
+          },
+          {
+            "id": "load-balancer",
+            "x": 524,
+            "y": 86,
+            "title": "Load balancer",
+            "subtitle": "kiest gezonde instance",
+            "type": "service"
+          },
+          {
+            "id": "api",
+            "x": 868,
+            "y": 86,
+            "title": "API × N",
+            "subtitle": "zelfde code per instance",
+            "type": "service"
+          },
+          {
+            "id": "postgresql",
+            "x": 524,
+            "y": 260,
+            "title": "PostgreSQL",
+            "subtitle": "orders + voorraad",
+            "type": "store"
+          },
+          {
+            "id": "redis",
+            "x": 868,
+            "y": 260,
+            "title": "Redis",
+            "subtitle": "vaak gelezen data",
+            "type": "cache"
+          },
+          {
+            "id": "outbox-relay",
+            "x": 524,
+            "y": 434,
+            "title": "Outbox-relay",
+            "subtitle": "leest na commit",
+            "type": "worker"
+          },
+          {
+            "id": "queue",
+            "x": 868,
+            "y": 434,
+            "title": "Queue",
+            "subtitle": "wachtende jobs",
+            "type": "worker"
+          },
+          {
+            "id": "workers",
+            "x": 868,
+            "y": 608,
+            "title": "Workers × N",
+            "subtitle": "maken en mailen PDF",
+            "type": "worker"
+          }
+        ],
+        "edges": [
+          {
+            "source": "client",
+            "target": "load-balancer",
+            "asyncEdge": false,
+            "label": "HTTPS"
+          },
+          {
+            "source": "load-balancer",
+            "target": "api",
+            "asyncEdge": false,
+            "label": "route"
+          },
+          {
+            "source": "api",
+            "target": "postgresql",
+            "asyncEdge": false,
+            "label": "lees / schrijf"
+          },
+          {
+            "source": "api",
+            "target": "redis",
+            "asyncEdge": false,
+            "label": "cache?"
+          },
+          {
+            "source": "postgresql",
+            "target": "outbox-relay",
+            "asyncEdge": true,
+            "label": "event"
+          },
+          {
+            "source": "outbox-relay",
+            "target": "queue",
+            "asyncEdge": true,
+            "label": "publish"
+          },
+          {
+            "source": "queue",
+            "target": "workers",
+            "asyncEdge": true,
+            "label": "taak"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Bestanden",
+      "explanation": "De affiche van een voorstelling staat in object storage. De browser haalt ze op via het CDN. Alleen bij een miss gaat het CDN naar de bron. Zo gaan de zware bytes niet via de API. Persoonlijke tickets horen buiten deze publieke cache.",
+      "diagram": {
+        "nodes": [
+          {
+            "id": "client",
+            "x": 180,
+            "y": 86,
+            "title": "Client",
+            "subtitle": "browser of app",
+            "type": "service"
+          },
+          {
+            "id": "load-balancer",
+            "x": 524,
+            "y": 86,
+            "title": "Load balancer",
+            "subtitle": "kiest gezonde instance",
+            "type": "service"
+          },
+          {
+            "id": "api",
+            "x": 868,
+            "y": 86,
+            "title": "API × N",
+            "subtitle": "zelfde code per instance",
+            "type": "service"
+          },
+          {
+            "id": "postgresql",
+            "x": 524,
+            "y": 260,
+            "title": "PostgreSQL",
+            "subtitle": "orders + voorraad",
+            "type": "store"
+          },
+          {
+            "id": "redis",
+            "x": 868,
+            "y": 260,
+            "title": "Redis",
+            "subtitle": "vaak gelezen data",
+            "type": "cache"
+          },
+          {
+            "id": "outbox-relay",
+            "x": 524,
+            "y": 434,
+            "title": "Outbox-relay",
+            "subtitle": "leest na commit",
+            "type": "worker"
+          },
+          {
+            "id": "queue",
+            "x": 868,
+            "y": 434,
+            "title": "Queue",
+            "subtitle": "wachtende jobs",
+            "type": "worker"
+          },
+          {
+            "id": "workers",
+            "x": 868,
+            "y": 608,
+            "title": "Workers × N",
+            "subtitle": "maken en mailen PDF",
+            "type": "worker"
+          },
+          {
+            "id": "cdn",
+            "x": 180,
+            "y": 260,
+            "title": "CDN",
+            "subtitle": "kopie dicht bij bezoeker",
+            "type": "cache"
+          },
+          {
+            "id": "object-storage",
+            "x": 180,
+            "y": 434,
+            "title": "Object storage",
+            "subtitle": "afbeeldingen en video",
+            "type": "store"
+          }
+        ],
+        "edges": [
+          {
+            "source": "client",
+            "target": "load-balancer",
+            "asyncEdge": false,
+            "label": "HTTPS"
+          },
+          {
+            "source": "load-balancer",
+            "target": "api",
+            "asyncEdge": false,
+            "label": "route"
+          },
+          {
+            "source": "api",
+            "target": "postgresql",
+            "asyncEdge": false,
+            "label": "lees / schrijf"
+          },
+          {
+            "source": "api",
+            "target": "redis",
+            "asyncEdge": false,
+            "label": "cache?"
+          },
+          {
+            "source": "postgresql",
+            "target": "outbox-relay",
+            "asyncEdge": true,
+            "label": "event"
+          },
+          {
+            "source": "outbox-relay",
+            "target": "queue",
+            "asyncEdge": true,
+            "label": "publish"
+          },
+          {
+            "source": "queue",
+            "target": "workers",
+            "asyncEdge": true,
+            "label": "taak"
+          },
+          {
+            "source": "client",
+            "target": "cdn",
+            "asyncEdge": false,
+            "label": "afbeelding"
+          },
+          {
+            "source": "cdn",
+            "target": "object-storage",
+            "asyncEdge": false,
+            "label": "miss"
+          }
+        ]
+      }
+    }
+  ],
+  "rules": [
+    {
+      "name": "Database",
+      "question": "Wat mag nooit verloren gaan?",
+      "reason": "Kies de opslag op basis van wat samen correct moet blijven. Voor orders en voorraad begin ik met PostgreSQL, transacties en unieke constraints.",
+      "example": "Twee klanten kopen tegelijk de laatste stoel. Een voorwaardelijke update mag maar één winnaar hebben. Een extra API-server lost dit niet op."
+    },
+    {
+      "name": "Load balancer",
+      "question": "Moet één instance kunnen uitvallen?",
+      "reason": "Verdeel requests over gezonde instances bij piekbelasting of wanneer je zonder onderbreking wilt deployen. Een beheerd platform kan dit al regelen.",
+      "example": "Stel dat één instance bij de gewenste responstijd 200 requests per seconde haalt. Voor 500 per seconde heb ik er minimaal drie nodig. Met vier kan er één wegvallen, op voorwaarde dat de database de totale last aankan."
+    },
+    {
+      "name": "Index",
+      "question": "Waarom is één query traag?",
+      "reason": "Bekijk het queryplan. Als de database duizenden rijen doorloopt voor de tien laatste orders van één klant, test ik een index op customer_id en created_at.",
+      "example": "Vergelijk uitvoeringstijd en gelezen rijen. Een index kost opslag en vertraagt writes. Extra servers helpen weinig als elke server dezelfde dure query start."
+    },
+    {
+      "name": "Redis",
+      "question": "Komen steeds dezelfde gegevens terug?",
+      "reason": "Cache alleen als hergebruik groot genoeg is en je weet hoe oud een antwoord mag zijn. Bij cache-aside leest de API eerst Redis, daarna bij een miss de database. Na een wijziging wis ik de betrokken key na commit.",
+      "example": "Van 1.000 reads per seconde blijven bij 90% hits ongeveer 100 database-reads over. Als Redis uitvalt kunnen het er plots 1.000 worden. Beperk dan gelijktijdige reads en combineer identieke requests. Meet hit rate en databasebelasting."
+    },
+    {
+      "name": "Read replica",
+      "question": "Blijven er te veel verschillende reads?",
+      "reason": "Laat de primary writes verwerken en stuur geschikte leesqueries naar een kopie. Dit helpt als veel verschillende rapporten weinig cachehits opleveren.",
+      "example": "De kopie kan achterlopen. Lees een net bevestigde bestelling op de primary. Controleer replication lag. Een replica vervangt geen backup."
+    },
+    {
+      "name": "Queue en worker",
+      "question": "Moet de gebruiker wachten?",
+      "reason": "Een queue bewaart wachtend werk. Een worker voert het uit. Gebruik ze voor e-mail, rapporten of beeldverwerking als het resultaat later mag komen. Toon bij een export een job-ID en status.",
+      "example": "Bij 120 jobs per seconde en 20 jobs per worker per seconde houden zes workers de instroom precies bij. Met acht werk je een achterstand van 400 jobs in ongeveer 10 seconden weg. Meet de leeftijd van de oudste job en voorzie retries met een limiet."
+    },
+    {
+      "name": "Outbox",
+      "question": "Wat als opslaan lukt en publiceren mislukt?",
+      "reason": "Bewaar de opdracht naast de bedrijfswijziging in dezelfde database-transactie. Een relay leest de vastgelegde opdrachten en publiceert ze alsnog.",
+      "example": "Een crash na publicatie en vóór markeren kan een duplicaat geven. Maak de verwerking idempotent. Voor een klein systeem kan een worker rechtstreeks uit een jobtabel lezen. Dan laat ik de aparte broker weg."
+    },
+    {
+      "name": "CDN of Redis",
+      "question": "Waar zit de wachttijd?",
+      "reason": "Een CDN levert herbruikbare HTTP-responses dicht bij de bezoeker. Redis bespaart de API werk door data dichtbij de backend te bewaren.",
+      "example": "De affiche van een film past bij een CDN. Een vaak opgevraagde zaalindeling past in Redis. Voor bestanden gebruik ik object storage met metadata in SQL. Vermijd publieke caching van persoonlijke antwoorden."
+    },
+    {
+      "name": "Polling, SSE of WebSockets",
+      "question": "Wie start de update?",
+      "reason": "Polling vraagt af en toe de status op. Server-Sent Events laten de server updates sturen. WebSockets houden verkeer in beide richtingen open.",
+      "example": "Voor een export die een minuut duurt volstaat polling. Voor een live scorebord past SSE. Voor chat kies ik WebSockets en een herstelpad voor gemiste berichten na reconnect."
+    },
+    {
+      "name": "Rate limiter of queue",
+      "question": "Afwijzen of later uitvoeren?",
+      "reason": "Een rate limiter weigert verkeer boven een afgesproken grens. Een queue accepteert werk dat later verwerkt kan worden.",
+      "example": "Bij te veel zoekrequests geef ik 429 met Retry-After. Een geaccepteerde export geef ik 202 met een job-ID. Als de wachtrij structureel groeit, begrens ik ook daar de instroom."
+    },
+    {
+      "name": "Sharding",
+      "question": "Past het schrijfwerk nog op één primary?",
+      "reason": "Verdeel data pas over meerdere onafhankelijke databases wanneer één goed afgestelde primary de opslag of writes niet meer aankan. Kies een sleutel die bij de meeste queries past.",
+      "example": "Per klant verdelen houdt zijn orders samen. Eén heel grote klant kan een hotspot blijven. Queries en transacties over meerdere shards worden complexer. Ik wil meetgegevens voor ik deze stap zet."
+    }
+  ],
+  "applications": [
+    {
+      "name": "URL-shortener",
+      "advice": "Teken de leesroute met cache. Een redirect moet meteen terugkomen. Klikstatistieken mogen via een queue."
+    },
+    {
+      "name": "Chat",
+      "advice": "Behoud de opslag en teken een langdurige verbinding. Bevestig na duurzaam opslaan. Een worker kan een offline gebruiker later een pushmelding sturen."
+    },
+    {
+      "name": "Interviewtrainer",
+      "advice": "Voor één gebruiker stop ik na stap 1. Voor een PDF-export die lang duurt kan ik direct naar een achtergrondjob springen. Een load balancer en Redis zijn daarvoor geen voorwaarde."
+    }
+  ],
+  "failure": "Wat gebeurt er als de mailservice vijf minuten uitvalt? De klant behoudt zijn reservatie en kan die in de app bekijken. De queue loopt op. Ik volg de oudste taak en zorg dat opnieuw verwerken geen tweede bestelling maakt.",
+  "checklist": "Controleer identiteit en rechten bij de API, spreek time-outs af en meet foutpercentage, p95-responstijd en belasting. Test herstel van de database. Benoem expliciet welke afhankelijkheid nog een single point of failure is."
+}
