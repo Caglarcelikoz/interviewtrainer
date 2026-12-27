@@ -1,0 +1,25 @@
+# Personal content: own answers, full question set, original build plan. Never commit.
+/private/
+
+# Internal plans and decisions stay on this computer.
+/docs/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Build output
+node_modules/
+target/
+dist/
+.output/
+.tanstack/
+__pycache__/
+test-results/
+playwright-report/
+
+# Local files
+.DS_Store
+.idea/
+.vscode/
