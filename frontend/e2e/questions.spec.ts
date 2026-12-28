@@ -99,3 +99,14 @@ test("the search shortcut leaves a note alone", async ({ page }) => {
   await page.getByRole("button", { name: /Goed/ }).click();
   await expect(page).toHaveURL(/\/result$/);
 });
+
+test("long code does not make the page wider than a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/questions");
+  await page.waitForLoadState("networkidle");
+  for (const row of await page.locator(".question-row").all()) await row.click();
+  const code = page.locator("pre.code");
+  await expect(code.first()).toBeVisible();
+  expect(await code.evaluateAll((all) => all.some((one) => one.scrollWidth > one.clientWidth))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

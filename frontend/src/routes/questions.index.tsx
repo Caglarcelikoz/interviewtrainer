@@ -80,7 +80,7 @@ function QuestionListPage() {
     <div className="page page-wide" onKeyDown={moveBetweenRows}>
       <h1 className="title">{topic?.name ?? "Alle vragen"}</h1>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
         <div className="sidebar">
           <SearchField
             value={selection.q}
