@@ -55,7 +55,7 @@ The links go to a line. Lines move when code changes, so the text of a link is a
 | `Clock` | [clock](backend/src/main/java/be/cshine/interview/shared/TimeAndChanceConfiguration.java#L16) | Tests decide what time it is | 8 |
 | `ProblemDetail` | [ApiErrorHandler](backend/src/main/java/be/cshine/interview/shared/ApiErrorHandler.java#L20) | One shape for every error, with a code | 9 |
 | `createServerFn` | [reviewItem](frontend/src/server/practice.functions.ts#L43) | Runs on the server, called like a function | 10 |
-| `ensureQueryData`, `fetchQuery`, `prefetchQuery` | [question list loader](frontend/src/routes/questions.index.tsx#L36) | May be cached, must be fresh, may fail | 11 |
+| `queryClient.query` with `staleTime` | [question list loader](frontend/src/routes/questions.index.tsx#L36) | May be cached, must be fresh, may fail | 11 |
 | `ssr: "data-only"` | [design exercise route](frontend/src/routes/system-design.oefenen.$key.tsx#L19) | Shuffled options would differ between server and browser | 13 |
 | `useReducer` | [draftReducer](frontend/src/features/catalog/draft.ts#L45) | Rules without a screen, easy to test | 12 |
 | `useEffectEvent` | [useRoundShortcuts](frontend/src/features/practice/use-round-shortcuts.ts#L9) | One listener that always sees the latest state | 16 |
@@ -262,13 +262,15 @@ There are two checks, and both are needed:
 
 **Look at:** the [loader of the question list](frontend/src/routes/questions.index.tsx#L36), then [questionsQuery](frontend/src/features/catalog/queries.ts#L17).
 
-The loader fills the cache before the page shows, and the component reads from that cache. Three ways to fill it:
+The loader fills the cache before the page shows, and the component reads from that cache. It is always `queryClient.query`, and `staleTime` tells how old the data may be:
 
-| Function | Means | Used for |
+| Call | Means | Used for |
 |---|---|---|
-| `ensureQueryData` | Cached data is fine | Topics, questions |
-| `fetchQuery` with `staleTime: 0` | Must be fresh | [A running round](frontend/src/routes/rounds.$roundId.index.tsx#L14), which another tab can finish |
-| `prefetchQuery` | Nice to have, never fails | Ratings in the list: looking something up works without them |
+| `staleTime: "static"` | Cached data is fine, however old | Topics, questions |
+| `staleTime: 0` | Must be fresh | [A running round](frontend/src/routes/rounds.$roundId.index.tsx#L14), which another tab can finish |
+| `.catch(noop)` | Nice to have, may fail | Ratings in the list: looking something up works without them |
+
+Older code and many examples use `ensureQueryData`, `fetchQuery` and `prefetchQuery` for these three. They are deprecated and disappear in version 6.
 
 **One cache per request.** [getRouter](frontend/src/router.tsx#L9) creates the QueryClient inside the function. A global one on the server would share data between visitors. With one user that hurts nobody, but it is a classic mistake.
 

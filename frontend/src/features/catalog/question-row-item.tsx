@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { noop, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type MouseEvent, useId } from "react";
 import { ratingOf } from "~/features/practice/ratings";
@@ -22,7 +22,7 @@ type QuestionRowItemProps = {
 export function QuestionRowItem({ question, progress, showTopic, open, onToggle }: QuestionRowItemProps) {
   const answerId = useId();
   const queryClient = useQueryClient();
-  const prepare = () => void queryClient.prefetchQuery(questionQuery(question.id));
+  const prepare = () => void queryClient.query(questionQuery(question.id)).catch(noop);
   const rating = progress && ratingOf(progress.lastRating);
   return (
     <li className="border-b border-line">

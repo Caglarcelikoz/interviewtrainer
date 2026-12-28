@@ -6,7 +6,7 @@ import { QuestionForm } from "~/features/catalog/question-form";
 
 export const Route = createFileRoute("/questions/new")({
   validateSearch: z.object({ topicId: z.uuid().optional().catch(undefined) }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(topicsQuery),
+  loader: ({ context }) => context.queryClient.query({ ...topicsQuery, staleTime: "static" }),
   component: NewQuestionPage,
 });
 

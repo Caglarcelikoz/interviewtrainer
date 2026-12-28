@@ -5,7 +5,7 @@ import { questionsQuery } from "~/features/catalog/queries";
 const casesQuery = questionsQuery({ q: "", tag: "classic-case", page: 1 });
 
 export const Route = createFileRoute("/system-design/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(casesQuery),
+  loader: ({ context }) => context.queryClient.query({ ...casesQuery, staleTime: "static" }),
   component: SystemDesignPage,
 });
 

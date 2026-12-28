@@ -48,9 +48,9 @@ export const Route = createFileRoute("/practice")({
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, deps }) =>
     Promise.all([
-      queryClient.ensureQueryData(topicsQuery),
-      queryClient.fetchQuery(activeRoundQuery),
-      queryClient.ensureQueryData(previewQuery(toRequest(deps))),
+      queryClient.query({ ...topicsQuery, staleTime: "static" }),
+      queryClient.query(activeRoundQuery),
+      queryClient.query({ ...previewQuery(toRequest(deps)), staleTime: "static" }),
     ]),
   component: PracticePage,
 });

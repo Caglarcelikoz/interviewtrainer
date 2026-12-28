@@ -12,7 +12,7 @@ const PLANNED_DAYS = 7;
 
 export const Route = createFileRoute("/progress")({
   loader: ({ context: { queryClient } }) =>
-    Promise.all([queryClient.fetchQuery(summaryQuery), queryClient.fetchQuery(topicProgressQuery)]),
+    Promise.all([queryClient.query(summaryQuery), queryClient.query(topicProgressQuery)]),
   component: ProgressPage,
 });
 

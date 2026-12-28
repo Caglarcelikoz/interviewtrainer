@@ -10,7 +10,7 @@ import { Tally } from "~/shared/tally";
 
 export const Route = createFileRoute("/")({
   loader: ({ context: { queryClient } }) =>
-    Promise.all([queryClient.fetchQuery(activeRoundQuery), queryClient.fetchQuery(summaryQuery)]),
+    Promise.all([queryClient.query(activeRoundQuery), queryClient.query(summaryQuery)]),
   component: HomePage,
 });
 

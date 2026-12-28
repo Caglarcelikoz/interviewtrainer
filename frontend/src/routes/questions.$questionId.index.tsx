@@ -1,4 +1,4 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { noop, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DeleteQuestion } from "~/features/catalog/delete-question";
 import { FavoriteButton } from "~/features/catalog/favorite";
@@ -13,8 +13,8 @@ import { formatMoment } from "~/shared/format";
 export const Route = createFileRoute("/questions/$questionId/")({
   loader: ({ context: { queryClient }, params }) =>
     Promise.all([
-      queryClient.ensureQueryData(questionQuery(params.questionId)),
-      queryClient.prefetchQuery(reviewsQuery(params.questionId)),
+      queryClient.query({ ...questionQuery(params.questionId), staleTime: "static" }),
+      queryClient.query(reviewsQuery(params.questionId)).catch(noop),
     ]),
   component: QuestionPage,
 });

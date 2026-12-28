@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { noop, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -35,10 +35,10 @@ export const Route = createFileRoute("/questions/")({
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, deps }) =>
     Promise.all([
-      queryClient.ensureQueryData(topicsQuery),
-      queryClient.ensureQueryData(questionsQuery(deps)),
+      queryClient.query({ ...topicsQuery, staleTime: "static" }),
+      queryClient.query({ ...questionsQuery(deps), staleTime: "static" }),
       // Looking something up has to work without the progress too, and a prefetch never fails.
-      queryClient.prefetchQuery(questionProgressQuery),
+      queryClient.query(questionProgressQuery).catch(noop),
     ]),
   component: QuestionListPage,
 });
@@ -66,7 +66,7 @@ function QuestionListPage() {
   // The first result is ready before Enter is pressed.
   const firstId = selection.q ? result.items[0]?.id : undefined;
   useEffect(() => {
-    if (firstId) void queryClient.prefetchQuery(questionQuery(firstId));
+    if (firstId) void queryClient.query(questionQuery(firstId)).catch(noop);
   }, [firstId, queryClient]);
 
   function toggle(id: string) {

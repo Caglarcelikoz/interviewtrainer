@@ -11,7 +11,7 @@ import { withViewTransition } from "~/shared/view-transition";
 
 export const Route = createFileRoute("/rounds/$roundId/")({
   loader: async ({ context, params }) => {
-    const round = await context.queryClient.fetchQuery({ ...roundQuery(params.roundId), staleTime: 0 });
+    const round = await context.queryClient.query({ ...roundQuery(params.roundId), staleTime: 0 });
     if (round.status !== "ACTIVE") throw redirect({ to: "/rounds/$roundId/result", params });
   },
   component: RoundPage,

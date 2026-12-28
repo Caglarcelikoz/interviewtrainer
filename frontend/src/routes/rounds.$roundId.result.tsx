@@ -8,7 +8,7 @@ import { Tally } from "~/shared/tally";
 
 export const Route = createFileRoute("/rounds/$roundId/result")({
   loader: async ({ context, params }) => {
-    await context.queryClient.ensureQueryData(resultQuery(params.roundId));
+    await context.queryClient.query({ ...resultQuery(params.roundId), staleTime: "static" });
   },
   component: ResultPage,
 });

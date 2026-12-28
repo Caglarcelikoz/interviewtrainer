@@ -7,8 +7,8 @@ import { QuestionForm } from "~/features/catalog/question-form";
 export const Route = createFileRoute("/questions/$questionId/edit")({
   loader: ({ context: { queryClient }, params }) =>
     Promise.all([
-      queryClient.ensureQueryData(topicsQuery),
-      queryClient.fetchQuery({ ...questionQuery(params.questionId), staleTime: 0 }),
+      queryClient.query({ ...topicsQuery, staleTime: "static" }),
+      queryClient.query({ ...questionQuery(params.questionId), staleTime: 0 }),
     ]),
   component: EditQuestionPage,
 });

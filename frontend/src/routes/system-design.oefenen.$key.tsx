@@ -13,7 +13,7 @@ export const Route = createFileRoute("/system-design/oefenen/$key")({
   // The round to return to, when the exercise was opened from one.
   validateSearch: z.object({ round: z.uuid().optional().catch(undefined) }),
   loader: async ({ context, params }) => {
-    if (params.key !== BASE) await context.queryClient.ensureQueryData(questionQuery(params.key));
+    if (params.key !== BASE) await context.queryClient.query({ ...questionQuery(params.key), staleTime: "static" });
   },
   // The options are shuffled, so the server and the browser would not draw the same page.
   ssr: "data-only",
