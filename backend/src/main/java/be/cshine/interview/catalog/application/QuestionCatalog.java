@@ -43,6 +43,11 @@ public class QuestionCatalog {
                 .orElseThrow(() -> new NotFoundException("Question", id));
     }
 
+    @Transactional(readOnly = true)
+    public boolean exists(UUID id) {
+        return questions.existsById(id);
+    }
+
     /** Returns the snapshots in the order of the given ids. */
     @Transactional(readOnly = true)
     public List<QuestionSnapshot> takeSnapshots(List<UUID> ids) {

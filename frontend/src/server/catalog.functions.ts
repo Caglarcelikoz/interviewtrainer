@@ -68,3 +68,7 @@ export const setQuestionFlags = createServerFn({ method: "POST" })
   .handler(({ data: { questionId, flags } }) =>
     callBackend<Question>("PATCH", `/questions/${questionId}/flags`, flags),
   );
+
+export const deleteQuestion = createServerFn({ method: "POST" })
+  .validator(z.object({ questionId: z.uuid() }))
+  .handler(({ data }) => callBackend<null>("DELETE", `/questions/${data.questionId}`));

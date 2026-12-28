@@ -18,6 +18,13 @@ public interface QuestionRepository extends JpaRepository<Question, UUID> {
     @Query("select q.sourceKey from Question q where q.sourceKey is not null")
     Set<String> findAllSourceKeys();
 
+    @Query(value = "SELECT source_key FROM deleted_source_key", nativeQuery = true)
+    Set<String> findDeletedSourceKeys();
+
+    @Modifying
+    @Query(value = "INSERT INTO deleted_source_key VALUES (:sourceKey, :now)", nativeQuery = true)
+    void rememberDeleted(String sourceKey, Instant now);
+
     @Query("select q from Question q join fetch q.topic where q.id in :ids")
     List<Question> findAllWithTopic(Collection<UUID> ids);
 

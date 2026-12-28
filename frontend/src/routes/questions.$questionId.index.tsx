@@ -1,5 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { DeleteQuestion } from "~/features/catalog/delete-question";
 import { FavoriteButton } from "~/features/catalog/favorite";
 import { questionQuery } from "~/features/catalog/queries";
 import { useQuestionFlags } from "~/features/catalog/use-question-flags";
@@ -46,6 +47,7 @@ function QuestionPage() {
 
 function Manage({ question }: { question: Question }) {
   const flags = useQuestionFlags(question.id);
+  const navigate = Route.useNavigate();
   return (
     <div className="mt-12 border-t border-line pt-6">
       <p aria-live="polite" className="empty:hidden mb-4">
@@ -64,6 +66,11 @@ function Manage({ question }: { question: Question }) {
         >
           {question.archived ? "Haal uit het archief" : "Archiveer"}
         </button>
+        <DeleteQuestion
+          question={question}
+          className="button"
+          onDeleted={() => navigate({ to: "/questions", replace: true })}
+        />
       </div>
       {flags.isError && (
         <p role="alert" className="mt-3 text-marker-red">

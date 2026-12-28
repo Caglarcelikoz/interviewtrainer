@@ -31,6 +31,10 @@ _Avoid_: Solution, model answer
 A question that is no longer selected for new rounds but stays visible in past ones.
 _Avoid_: Deleted question
 
+**Deleted question** (verwijderde vraag):
+A question that is gone for good, together with its study progress. Past rounds keep their own copy.
+_Avoid_: Archived question
+
 ### Practice
 
 **Practice round** (oefenronde):

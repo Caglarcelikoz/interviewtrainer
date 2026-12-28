@@ -48,6 +48,26 @@ test("write a question, make it a favourite, practise it and archive it", async 
   await page.getByRole("link", { name: "Archief" }).click();
   await expect(page.locator(".question-row")).toHaveCount(1);
   await expect(page.locator(".question-row")).toContainText(PROMPT);
+
+  await page.locator(".question-row").click();
+  await page.getByRole("button", { name: "Verwijder" }).click();
+  await page.getByRole("button", { name: "Behoud de vraag" }).click();
+  await expect(page.locator(".question-row")).toHaveCount(1);
+  await page.getByRole("button", { name: "Verwijder" }).click();
+  await page.getByRole("button", { name: "Verwijder definitief" }).click();
+  await expect(page.getByText("Je archief is leeg.")).toBeVisible();
+});
+
+test("deleting from the page of a question goes back to the list", async ({ page }) => {
+  await page.goto("/questions/new");
+  await page.getByRole("textbox", { name: "Vraag", exact: true }).fill("Weg ermee?");
+  await page.getByLabel("Blok 1, inhoud").fill("Ja");
+  await page.getByRole("button", { name: "Bewaar de vraag" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Weg ermee?");
+  await page.getByRole("button", { name: "Verwijder" }).click();
+  await page.getByRole("button", { name: "Verwijder definitief" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  await expect(page.getByText("48 vragen", { exact: true })).toBeVisible();
 });
 
 test("leaving with unsaved text asks first", async ({ page }) => {

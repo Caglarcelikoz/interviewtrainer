@@ -4,7 +4,7 @@ export function NotFoundPage() {
   return (
     <div className="page">
       <h1 className="title">Deze pagina staat niet op het bord.</h1>
-      <p className="mt-4">De link klopt niet, of de oefenronde bestaat niet meer.</p>
+      <p className="mt-4">De link klopt niet, of wat je zoekt is verwijderd.</p>
       <Link to="/" className="button button-primary mt-8">
         Naar de startpagina
       </Link>

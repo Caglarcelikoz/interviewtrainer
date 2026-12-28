@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface TopicRepository extends JpaRepository<Topic, UUID> {
@@ -29,6 +30,10 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
     List<TopicWithCount> findAllWithActiveCount();
 
     Optional<Topic> findFirstByNameIgnoreCaseOrderBySortOrder(String name);
+
+    @Modifying
+    @Query("delete from Topic t where t.id = :id and not exists (select 1 from Question q where q.topic.id = :id)")
+    void deleteIfEmpty(UUID id);
 
     @Query("select coalesce(max(t.sortOrder), 0) from Topic t")
     int findLastSortOrder();

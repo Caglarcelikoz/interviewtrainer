@@ -69,6 +69,11 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/QuestionView" }
         default: { $ref: "#/components/responses/Problem" }
+    delete:
+      description: Final. Finished rounds keep their copy, and an import does not bring the question back.
+      responses:
+        "204": { description: The question and its progress are gone }
+        default: { $ref: "#/components/responses/Problem" }
 
   /questions/{id}/flags:
     parameters: [{ $ref: "#/components/parameters/id" }]

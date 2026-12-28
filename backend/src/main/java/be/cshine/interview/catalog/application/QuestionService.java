@@ -57,6 +57,18 @@ public class QuestionService {
         return find(id);
     }
 
+    /** Also removes the progress of the question, and its topic when nothing else is in it. Past rounds stay. */
+    @Transactional
+    public void delete(UUID id) {
+        Question question = find(id);
+        questions.delete(question);
+        questions.flush();
+        if (question.getSourceKey() != null) {
+            questions.rememberDeleted(question.getSourceKey(), clock.instant());
+        }
+        topics.deleteIfEmpty(question.getTopic().getId());
+    }
+
     private Question find(UUID id) {
         return questions.findAllWithTopic(List.of(id)).stream()
                 .findFirst()

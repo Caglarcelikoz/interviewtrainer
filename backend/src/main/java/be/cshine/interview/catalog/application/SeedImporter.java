@@ -17,8 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Adds questions that are not in the database yet. Never deletes, and changes an existing question only to add a
- * walkthrough to a diagram that is still the same.
+ * Adds questions that are not in the database yet, except the ones the candidate deleted. Never deletes, and
+ * changes an existing question only to add a walkthrough to a diagram that is still the same.
  */
 @Service
 public class SeedImporter {
@@ -41,6 +41,7 @@ public class SeedImporter {
     public Result importFrom(Path path) {
         List<SeedFileReader.Entry> entries = reader.read(path);
         Set<String> existingKeys = questions.findAllSourceKeys();
+        Set<String> deletedKeys = questions.findDeletedSourceKeys();
         Map<String, Topic> topicsBySlug =
                 topics.findAll().stream().collect(Collectors.toMap(Topic::getSlug, Function.identity()));
         Instant now = clock.instant();
@@ -49,6 +50,9 @@ public class SeedImporter {
         int completed = 0;
         for (SeedFileReader.Entry entry : entries) {
             SeedRecord seed = entry.source();
+            if (deletedKeys.contains(seed.key())) {
+                continue;
+            }
             if (existingKeys.contains(seed.key())) {
                 if (completeDiagram(entry, now)) {
                     completed++;

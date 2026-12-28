@@ -54,7 +54,7 @@ class EditQuestionTest {
 
     @BeforeEach
     void sampleQuestionsOnly() {
-        jdbc.execute("TRUNCATE topic, practice_round CASCADE");
+        jdbc.execute("TRUNCATE topic, practice_round, deleted_source_key CASCADE");
         importer.importFrom(SAMPLE);
     }
 
@@ -191,6 +191,42 @@ class EditQuestionTest {
     }
 
     @Test
+    void aDeletedQuestionStaysAwayButItsRoundCanBeFinishedAndRead() {
+        PracticeRound round = rounds.start(
+                RoundMode.MIXED, new RoundFilters(List.of(), List.of(), List.of(), false, null), 2);
+        RoundItem reviewed = round.getItems().getFirst();
+        RoundItem open = round.getItems().getLast();
+        rate(round, reviewed);
+
+        for (RoundItem item : round.getItems()) {
+            assertThat(mvc.delete().uri("/api/v1/questions/{id}", item.getQuestionId())).hasStatus(204);
+        }
+        rate(round, open);
+        importer.importFrom(SAMPLE);
+
+        assertThat(find("", false)).hasSize(46).doesNotContain(reviewed.getQuestionId(), open.getQuestionId());
+        assertThat(count("study_progress")).isZero();
+        assertThat(mvc.get().uri("/api/v1/rounds/{id}/result", round.getId()))
+                .bodyJson()
+                .extractingPath("$.items[*].prompt")
+                .isEqualTo(List.of(
+                        reviewed.getSnapshot().prompt(), open.getSnapshot().prompt()));
+        assertThat(mvc.delete().uri("/api/v1/questions/{id}", open.getQuestionId())).hasStatus(404);
+    }
+
+    @Test
+    void aTopicDisappearsWithItsLastQuestion() {
+        int before = count("topic");
+        UUID first = questions.create(write(null, "Tikfout", "Een?")).getId();
+        UUID second = questions.create(write(null, "Tikfout", "Twee?")).getId();
+
+        questions.delete(first);
+        assertThat(count("topic")).isEqualTo(before + 1);
+        questions.delete(second);
+        assertThat(count("topic")).isEqualTo(before);
+    }
+
+    @Test
     void showsTheReviewsOfOneQuestionWithTheirNotes() {
         PracticeRound round = start();
         RoundItem item = round.getItems().getFirst();
@@ -226,6 +262,11 @@ class EditQuestionTest {
         assertThat(result).hasStatus(400);
         assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("INVALID_INPUT");
         assertThat(count("question")).isEqualTo(48);
+    }
+
+    private void rate(PracticeRound round, RoundItem item) {
+        rounds.reveal(round.getId(), item.getId());
+        rounds.review(round.getId(), item.getId(), Rating.HARD, null);
     }
 
     private Question any() {

@@ -42,7 +42,7 @@ class ProgressTest {
 
     @BeforeEach
     void tenQuestionsAboutJavaAndTwoAboutSql(@TempDir Path folder) throws Exception {
-        jdbc.execute("TRUNCATE topic, practice_round CASCADE");
+        jdbc.execute("TRUNCATE topic, practice_round, deleted_source_key CASCADE");
         Path file = folder.resolve("seed.jsonl");
         Files.write(file, IntStream.range(0, 12).mapToObj(ProgressTest::seedLine).toList());
         importer.importFrom(file);

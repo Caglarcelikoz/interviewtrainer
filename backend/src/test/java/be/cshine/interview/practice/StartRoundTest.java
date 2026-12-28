@@ -37,7 +37,7 @@ class StartRoundTest {
 
     @BeforeEach
     void sampleQuestionsOnly() {
-        jdbc.execute("TRUNCATE topic, practice_round CASCADE");
+        jdbc.execute("TRUNCATE topic, practice_round, deleted_source_key CASCADE");
         importer.importFrom(Path.of("../seed/sample/questions.jsonl"));
         clock.reset();
     }

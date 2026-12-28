@@ -10,7 +10,7 @@ What it does:
 - **Look up:** search all questions and unfold the answer in the list, with the keyboard only.
 - **Design:** build twelve classic system design cases step by step, or choose every next part yourself.
 - **Track:** see per topic what you practised, what you master and what comes back when.
-- **Manage:** write your own questions, mark favourites and archive what you no longer need.
+- **Manage:** write your own questions, mark favourites, and archive or delete what you no longer need.
 
 It runs on one computer for one person, so there is no login and no hosting.
 

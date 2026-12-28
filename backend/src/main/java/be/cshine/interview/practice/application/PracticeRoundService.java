@@ -136,7 +136,10 @@ public class PracticeRoundService {
         StudyProgress questionProgress =
                 progress.findById(questionId).orElseGet(() -> new StudyProgress(questionId));
         Instant nextDueAt = questionProgress.record(rating, now);
-        progress.save(questionProgress);
+        // The question can be deleted while its round is still active. The round goes on with its own copy.
+        if (catalog.exists(questionId)) {
+            progress.save(questionProgress);
+        }
         return round.review(itemId, rating, cleanNote, now, nextDueAt);
     }
 

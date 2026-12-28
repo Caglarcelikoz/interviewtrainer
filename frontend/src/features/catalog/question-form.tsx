@@ -3,10 +3,10 @@ import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { useEffect, useReducer, useRef } from "react";
 import { createQuestion, editQuestion, getQuestion } from "~/server/catalog.functions";
 import type { Problem, Question, Topic } from "~/shared/api";
+import { ConfirmDialog } from "~/shared/confirm-dialog";
 import { Explanation } from "~/shared/explanation";
 import { BlockFields } from "./block-fields";
 import { type Draft, draftOf, draftReducer, emptyDraft, finishedBlocks, isChanged, NEW_TOPIC, toWrite } from "./draft";
-import { LeaveDialog } from "./leave-dialog";
 import { storeQuestion } from "./use-question-flags";
 
 type QuestionFormProps = {
@@ -169,7 +169,17 @@ export function QuestionForm({ topics, question, topicId, onTakeLatest }: Questi
         <Preview draft={draft} question={question} />
       </div>
 
-      {blocker.status === "blocked" && <LeaveDialog onStay={blocker.reset} onLeave={blocker.proceed} />}
+      {blocker.status === "blocked" && (
+        <ConfirmDialog
+          title="Je wijzigingen zijn nog niet bewaard."
+          cancelLabel="Verder schrijven"
+          confirmLabel="Weggaan zonder bewaren"
+          onCancel={blocker.reset}
+          onConfirm={blocker.proceed}
+        >
+          Als je nu weggaat, ben je ze kwijt.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

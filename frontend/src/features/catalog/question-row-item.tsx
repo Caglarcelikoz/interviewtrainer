@@ -5,6 +5,7 @@ import { ratingOf } from "~/features/practice/ratings";
 import type { QuestionProgress, QuestionRow } from "~/shared/api";
 import { Explanation } from "~/shared/explanation";
 import { formatMoment } from "~/shared/format";
+import { DeleteQuestion } from "./delete-question";
 import { FavoriteButton, Star } from "./favorite";
 import { questionQuery } from "./queries";
 
@@ -86,6 +87,7 @@ function QuickAnswer({ questionId }: { questionId: string }) {
         <Link to="/questions/$questionId" params={{ questionId }} onClick={growIntoTitle} className="link">
           Open op een eigen pagina
         </Link>
+        <DeleteQuestion question={question} className="link" />
       </div>
     </>
   );
