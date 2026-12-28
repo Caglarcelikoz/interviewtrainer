@@ -72,6 +72,8 @@ flowchart LR
 
 ## Decisions worth a look
 
+The short list. The [architecture guide](ARCHITECTURE.md) walks through the code step by step, with the reason for every choice and what else was possible.
+
 | Problem | Solution | Where |
 |---|---|---|
 | Two rounds are started at the same time | A partial unique index lets the database pick one winner | [V2__practice.sql](backend/src/main/resources/db/migration/V2__practice.sql) |
