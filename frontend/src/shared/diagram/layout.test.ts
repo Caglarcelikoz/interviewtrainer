@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { Diagram } from "~/shared/api";
 import lesson from "~/features/system-design/base-diagram.json";
+import situations from "~/features/system-design/base-situations.json";
 import { BOX, type Label, layoutDiagram } from "./layout";
 
 type Drawing = Pick<Diagram, "nodes" | "edges">;
@@ -13,6 +14,8 @@ const cases: [string, Drawing][] = readFileSync("../seed/sample/questions.jsonl"
   .flatMap(({ key, diagram }) => (diagram ? [[key, diagram] as [string, Diagram]] : []));
 
 const steps = lesson.steps.map((step, index): [string, Drawing] => [`step ${index + 1}`, step.diagram]);
+
+const variants = situations.map(({ key, diagram }): [string, Drawing] => [key, diagram]);
 
 type Box = { left: number; right: number; top: number; bottom: number };
 
@@ -28,7 +31,7 @@ function labelBox({ x, y, anchor, rotated }: Label, text: string): Box {
 
 test("there are twelve cases to check", () => expect(cases).toHaveLength(12));
 
-describe.each([...steps, ...cases])("%s", (_, diagram) => {
+describe.each([...steps, ...variants, ...cases])("%s", (_, diagram) => {
   const { edges, width, height } = layoutDiagram(diagram);
   const boxes = diagram.nodes.map((node) => ({
     left: node.x - BOX.width / 2 + 1,

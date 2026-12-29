@@ -1,0 +1,1187 @@
+[
+  {
+    "key": "basis-nieuwssite",
+    "name": "Nieuwssite",
+    "diagram": {
+      "nodes": [
+        {
+          "id": "client",
+          "x": 180,
+          "y": 260,
+          "title": "Lezers",
+          "subtitle": "browser of app",
+          "type": "service"
+        },
+        {
+          "id": "api",
+          "x": 524,
+          "y": 260,
+          "title": "Website",
+          "subtitle": "maakt pagina’s",
+          "type": "service"
+        },
+        {
+          "id": "db",
+          "x": 868,
+          "y": 260,
+          "title": "PostgreSQL",
+          "subtitle": "artikels",
+          "type": "store"
+        },
+        {
+          "id": "cdn",
+          "x": 180,
+          "y": 86,
+          "title": "CDN",
+          "subtitle": "kopie van de pagina",
+          "type": "cache"
+        },
+        {
+          "id": "worker",
+          "x": 868,
+          "y": 86,
+          "title": "Publicatie-worker",
+          "subtitle": "leest outbox",
+          "type": "worker"
+        },
+        {
+          "id": "search",
+          "x": 868,
+          "y": 434,
+          "title": "Zoekindex",
+          "subtitle": "woorden per artikel",
+          "type": "store"
+        },
+        {
+          "id": "files",
+          "x": 524,
+          "y": 434,
+          "title": "Object storage",
+          "subtitle": "foto’s",
+          "type": "store"
+        }
+      ],
+      "edges": [
+        {
+          "source": "client",
+          "target": "api",
+          "asyncEdge": false,
+          "label": "HTTPS"
+        },
+        {
+          "source": "api",
+          "target": "db",
+          "asyncEdge": false,
+          "label": "SQL"
+        },
+        {
+          "source": "client",
+          "target": "cdn",
+          "asyncEdge": false,
+          "label": "pagina"
+        },
+        {
+          "source": "cdn",
+          "target": "api",
+          "asyncEdge": false,
+          "label": "miss"
+        },
+        {
+          "source": "db",
+          "target": "worker",
+          "asyncEdge": true,
+          "label": "outbox"
+        },
+        {
+          "source": "worker",
+          "target": "cdn",
+          "asyncEdge": false,
+          "label": "wis pagina"
+        },
+        {
+          "source": "worker",
+          "target": "search",
+          "asyncEdge": false,
+          "label": "indexeer"
+        },
+        {
+          "source": "api",
+          "target": "search",
+          "asyncEdge": false,
+          "label": "zoek"
+        },
+        {
+          "source": "client",
+          "target": "files",
+          "asyncEdge": false,
+          "label": "upload"
+        },
+        {
+          "source": "api",
+          "target": "files",
+          "asyncEdge": false,
+          "label": "URL"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Basis",
+          "added": [
+            "client",
+            "api",
+            "db"
+          ],
+          "explanation": "Een lezer opent een artikel. De website leest het uit PostgreSQL en maakt de pagina.",
+          "decision": null
+        },
+        {
+          "title": "Piek",
+          "added": [
+            "cdn"
+          ],
+          "explanation": "De pagina is voor iedereen gelijk, dus ik maak ze één keer. Het CDN antwoordt dicht bij de lezer en de webserver ziet alleen nog de misses. Pagina’s met persoonlijke inhoud houd ik buiten deze cache.",
+          "decision": {
+            "prompt": "Eén artikel gaat wereldwijd viraal. Iedereen krijgt exact dezelfde pagina. De webserver zit aan 95% CPU.",
+            "answer": "CDN dat de hele pagina bewaart",
+            "alternatives": [
+              {
+                "label": "Load balancer en extra webservers",
+                "partlyRight": true,
+                "feedback": "Je vangt meer verkeer op, maar elke server blijft dezelfde pagina opnieuw maken. Lezers aan de andere kant van de wereld wachten nog even lang."
+              },
+              {
+                "label": "Queue voor de paginaweergaven",
+                "partlyRight": false,
+                "feedback": "De lezer wacht op zijn pagina. Die kun je niet voor later in een wachtrij zetten."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Correctie",
+          "added": [
+            "worker"
+          ],
+          "explanation": "Bij het opslaan schrijf ik ook een outboxrecord. Een worker laat het CDN precies die pagina wissen. De rest blijft in de cache, dus de webserver krijgt geen nieuwe piek. De bewaartijd blijft mijn vangnet als het wissen mislukt.",
+          "decision": {
+            "prompt": "In een artikel staat een zware fout. De pagina zit een uur in de cache, maar de correctie moet binnen enkele seconden zichtbaar zijn.",
+            "answer": "De pagina gericht wissen na publicatie",
+            "alternatives": [
+              {
+                "label": "Alle pagina’s maar tien seconden bewaren",
+                "partlyRight": true,
+                "feedback": "De correctie komt dan vanzelf snel door. Het CDN vraagt wel elke pagina veel vaker opnieuw op, ook als er niets wijzigde."
+              },
+              {
+                "label": "De cache volledig uitzetten",
+                "partlyRight": false,
+                "feedback": "De fout is snel weg, maar de webserver krijgt meteen weer al het verkeer."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Zoeken",
+          "added": [
+            "search"
+          ],
+          "explanation": "Een zoekindex bewaart per woord in welke artikels het staat en vergeeft tikfouten. Dezelfde worker houdt hem bij. PostgreSQL blijft de bron van waarheid, dus ik kan de index altijd opnieuw opbouwen.",
+          "decision": {
+            "prompt": "Lezers zoeken op woorden in twee miljoen artikels, ook met tikfouten. De LIKE-query duurt zes seconden.",
+            "answer": "Aparte zoekindex",
+            "alternatives": [
+              {
+                "label": "Full-text search in PostgreSQL",
+                "partlyRight": true,
+                "feedback": "Dat is veel sneller dan LIKE en vaak een goede eerste stap. Voor tikfouten heb je een extra uitbreiding nodig, en zoeken belast dan dezelfde database als het publiceren."
+              },
+              {
+                "label": "Zoekresultaten in het CDN bewaren",
+                "partlyRight": false,
+                "feedback": "Veel zoekopdrachten zijn uniek. De eerste lezer wacht telkens nog altijd zes seconden."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Uploads",
+          "added": [
+            "files"
+          ],
+          "explanation": "De website controleert de rechten en geeft een tijdelijke signed URL. De browser stuurt de foto daarmee rechtstreeks naar object storage. De zware bytes gaan zo niet meer door mijn servers. In de database bewaar ik alleen de verwijzing.",
+          "decision": {
+            "prompt": "Fotografen sturen tegelijk bestanden van 40 MB via de website. De servers raken door hun geheugen heen.",
+            "answer": "Rechtstreeks uploaden naar object storage",
+            "alternatives": [
+              {
+                "label": "De upload via de website doorsturen als stream",
+                "partlyRight": true,
+                "feedback": "Het geheugenprobleem is weg. De verbinding en het netwerk van je server blijven wel bezet zolang de upload duurt."
+              },
+              {
+                "label": "Foto’s in PostgreSQL bewaren",
+                "partlyRight": false,
+                "feedback": "De servers moeten de bytes nog altijd verwerken, en de database en haar back-ups groeien snel."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "basis-boekhouding",
+    "name": "Boekhoudpakket",
+    "diagram": {
+      "nodes": [
+        {
+          "id": "client",
+          "x": 180,
+          "y": 260,
+          "title": "Boekhouders",
+          "subtitle": "browser",
+          "type": "service"
+        },
+        {
+          "id": "api",
+          "x": 524,
+          "y": 260,
+          "title": "API",
+          "subtitle": "regels en rechten",
+          "type": "service"
+        },
+        {
+          "id": "db",
+          "x": 868,
+          "y": 260,
+          "title": "PostgreSQL",
+          "subtitle": "boekingen",
+          "type": "store"
+        },
+        {
+          "id": "replica",
+          "x": 868,
+          "y": 86,
+          "title": "Read replica",
+          "subtitle": "voor rapporten",
+          "type": "store"
+        },
+        {
+          "id": "standby",
+          "x": 868,
+          "y": 434,
+          "title": "Standby",
+          "subtitle": "neemt over bij uitval",
+          "type": "store"
+        },
+        {
+          "id": "queue",
+          "x": 524,
+          "y": 434,
+          "title": "Queue",
+          "subtitle": "exportopdrachten",
+          "type": "worker"
+        },
+        {
+          "id": "worker",
+          "x": 180,
+          "y": 434,
+          "title": "Export-worker",
+          "subtitle": "leest de replica",
+          "type": "worker"
+        },
+        {
+          "id": "files",
+          "x": 180,
+          "y": 608,
+          "title": "Object storage",
+          "subtitle": "exportbestanden",
+          "type": "store"
+        },
+        {
+          "id": "adapter",
+          "x": 524,
+          "y": 86,
+          "title": "Btw-adapter",
+          "subtitle": "circuit breaker",
+          "type": "service"
+        },
+        {
+          "id": "vat",
+          "x": 180,
+          "y": 86,
+          "title": "Btw-dienst",
+          "subtitle": "van een derde",
+          "type": "service"
+        }
+      ],
+      "edges": [
+        {
+          "source": "client",
+          "target": "api",
+          "asyncEdge": false,
+          "label": "HTTPS"
+        },
+        {
+          "source": "api",
+          "target": "db",
+          "asyncEdge": false,
+          "label": "boek"
+        },
+        {
+          "source": "db",
+          "target": "replica",
+          "asyncEdge": true,
+          "label": "kopie"
+        },
+        {
+          "source": "api",
+          "target": "replica",
+          "asyncEdge": false,
+          "label": "rapport"
+        },
+        {
+          "source": "db",
+          "target": "standby",
+          "asyncEdge": false,
+          "label": "synchroon"
+        },
+        {
+          "source": "api",
+          "target": "queue",
+          "asyncEdge": true,
+          "label": "export"
+        },
+        {
+          "source": "queue",
+          "target": "worker",
+          "asyncEdge": true,
+          "label": "taak"
+        },
+        {
+          "source": "worker",
+          "target": "files",
+          "asyncEdge": false,
+          "label": "bewaar"
+        },
+        {
+          "source": "client",
+          "target": "files",
+          "asyncEdge": false,
+          "label": "download"
+        },
+        {
+          "source": "api",
+          "target": "adapter",
+          "asyncEdge": false,
+          "label": "btw-nr."
+        },
+        {
+          "source": "adapter",
+          "target": "vat",
+          "asyncEdge": false,
+          "label": "timeout 2 s"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Basis",
+          "added": [
+            "client",
+            "api",
+            "db"
+          ],
+          "explanation": "Een boekhouder voert een factuur in. De API controleert de regels en bewaart de boeking in één transactie.",
+          "decision": null
+        },
+        {
+          "title": "Rapporten",
+          "added": [
+            "replica"
+          ],
+          "explanation": "Ik stuur de rapporten naar een kopie van de database. Zware leesvragen zitten de boekingen dan niet meer in de weg. De replica kan even achterlopen. Een scherm dat meteen een nieuwe boeking toont, leest daarom uit de primary.",
+          "decision": {
+            "prompt": "Op het einde van de maand draait elk bedrijf andere, zware rapporten. De boekingen worden daardoor traag. Een rapport mag een minuut achterlopen.",
+            "answer": "Read replica voor de rapporten",
+            "alternatives": [
+              {
+                "label": "Redis voor de rapporten",
+                "partlyRight": true,
+                "feedback": "Handig als velen hetzelfde rapport openen. Hier is bijna elk rapport anders, dus de cache helpt zelden."
+              },
+              {
+                "label": "Load balancer en extra API-instances",
+                "partlyRight": false,
+                "feedback": "De API is niet het probleem. Je stuurt dan nog meer zware vragen naar dezelfde database."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Uitval",
+          "added": [
+            "standby"
+          ],
+          "explanation": "De primary bevestigt een boeking pas als ook de standby ze heeft. Valt de primary uit, dan neemt de standby automatisch over. Schrijven wordt iets trager. Eén standby die uitvalt kan het schrijven blokkeren, dus voor productie voorzie ik er liever twee.",
+          "decision": {
+            "prompt": "De databaseserver kan stukgaan. Er mag geen enkele bevestigde boeking verdwijnen en je wilt binnen een minuut weer werken.",
+            "answer": "Standby met synchrone replicatie en failover",
+            "alternatives": [
+              {
+                "label": "Elke nacht een back-up",
+                "partlyRight": true,
+                "feedback": "Die heb je ook nodig, bijvoorbeeld na een foute verwijdering. Bij uitval ben je wel tot een dag aan boekingen kwijt en duurt herstellen lang."
+              },
+              {
+                "label": "De read replica laten overnemen zoals hij is",
+                "partlyRight": false,
+                "feedback": "Die loopt soms achter. De laatste bevestigde boekingen kunnen dan ontbreken."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Export",
+          "added": [
+            "queue",
+            "worker",
+            "files"
+          ],
+          "explanation": "De API bewaart de opdracht en antwoordt meteen met een status. Een worker leest de replica en zet het bestand in object storage. De gebruiker krijgt een tijdelijke link. Mislukt het halverwege, dan kan dezelfde opdracht opnieuw starten.",
+          "decision": {
+            "prompt": "Een klant exporteert een miljoen lijnen. Dat duurt vier minuten en de browser breekt de aanvraag af.",
+            "answer": "Exportopdracht met queue, worker en downloadlink",
+            "alternatives": [
+              {
+                "label": "Het bestand als stream naar de browser sturen",
+                "partlyRight": true,
+                "feedback": "De eerste bytes komen snel aan en het geheugen blijft laag. Valt de verbinding weg, dan begint de klant opnieuw."
+              },
+              {
+                "label": "De time-out naar tien minuten verhogen",
+                "partlyRight": false,
+                "feedback": "De klant blijft wachten en houdt al die tijd een verbinding bezet. Bij een deploy is alles weg."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Externe dienst",
+          "added": [
+            "adapter",
+            "vat"
+          ],
+          "explanation": "Na twee seconden geef ik op. Na meerdere fouten slaat de circuit breaker de oproep een tijdje over. De factuur wordt bewaard als ‘nog te controleren’ en een job probeert het later opnieuw. Dit kan alleen omdat de business zo’n tussenstand aanvaardt.",
+          "decision": {
+            "prompt": "Bij elke factuur controleer je het btw-nummer bij een externe dienst. Die reageert soms dertig seconden niet, en dan loopt heel je API vast.",
+            "answer": "Korte time-out, circuit breaker en later controleren",
+            "alternatives": [
+              {
+                "label": "Drie keer opnieuw proberen",
+                "partlyRight": true,
+                "feedback": "Dat helpt bij een korte hapering. Bij een echte storing maak je de wachttijd en de belasting drie keer zo groot."
+              },
+              {
+                "label": "Meer API-instances starten",
+                "partlyRight": false,
+                "feedback": "Die wachten allemaal op dezelfde dienst en lopen net zo goed vol."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "basis-live-scores",
+    "name": "Live sportscores",
+    "diagram": {
+      "nodes": [
+        {
+          "id": "client",
+          "x": 180,
+          "y": 260,
+          "title": "Fans",
+          "subtitle": "app",
+          "type": "service"
+        },
+        {
+          "id": "api",
+          "x": 524,
+          "y": 260,
+          "title": "API × N",
+          "subtitle": "standen en doelpunten",
+          "type": "service"
+        },
+        {
+          "id": "db",
+          "x": 868,
+          "y": 260,
+          "title": "PostgreSQL",
+          "subtitle": "wedstrijden",
+          "type": "store"
+        },
+        {
+          "id": "live",
+          "x": 180,
+          "y": 86,
+          "title": "Live-servers",
+          "subtitle": "open verbindingen",
+          "type": "service"
+        },
+        {
+          "id": "bus",
+          "x": 524,
+          "y": 86,
+          "title": "Pub/sub",
+          "subtitle": "verdeelt berichten",
+          "type": "worker"
+        },
+        {
+          "id": "log",
+          "x": 868,
+          "y": 86,
+          "title": "Wedstrijdlog",
+          "subtitle": "genummerde events",
+          "type": "store"
+        },
+        {
+          "id": "partners",
+          "x": 180,
+          "y": 434,
+          "title": "Externe apps",
+          "subtitle": "vragen standen op",
+          "type": "service"
+        },
+        {
+          "id": "gateway",
+          "x": 524,
+          "y": 434,
+          "title": "API-gateway",
+          "subtitle": "rate limit per sleutel",
+          "type": "service"
+        }
+      ],
+      "edges": [
+        {
+          "source": "client",
+          "target": "api",
+          "asyncEdge": false,
+          "label": "stand"
+        },
+        {
+          "source": "api",
+          "target": "db",
+          "asyncEdge": false,
+          "label": "SQL"
+        },
+        {
+          "source": "live",
+          "target": "client",
+          "asyncEdge": true,
+          "label": "doelpunt"
+        },
+        {
+          "source": "live",
+          "target": "api",
+          "asyncEdge": false,
+          "label": "beginstand"
+        },
+        {
+          "source": "api",
+          "target": "bus",
+          "asyncEdge": true,
+          "label": "meld"
+        },
+        {
+          "source": "bus",
+          "target": "live",
+          "asyncEdge": true,
+          "label": "verdeel"
+        },
+        {
+          "source": "bus",
+          "target": "log",
+          "asyncEdge": true,
+          "label": "bewaar"
+        },
+        {
+          "source": "api",
+          "target": "log",
+          "asyncEdge": false,
+          "label": "gemist"
+        },
+        {
+          "source": "partners",
+          "target": "gateway",
+          "asyncEdge": false,
+          "label": "vraag"
+        },
+        {
+          "source": "gateway",
+          "target": "api",
+          "asyncEdge": false,
+          "label": "toegelaten"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Basis",
+          "added": [
+            "client",
+            "api",
+            "db"
+          ],
+          "explanation": "Een fan opent een wedstrijd. De API leest de stand uit PostgreSQL. De API draait al op meerdere servers.",
+          "decision": null
+        },
+        {
+          "title": "Live tonen",
+          "added": [
+            "live"
+          ],
+          "explanation": "De server stuurt alleen iets als er iets gebeurt. Voor verkeer in één richting volstaan Server-Sent Events. Aparte live-servers houden de verbindingen open, zodat ik ze los van de API kan schalen.",
+          "decision": {
+            "prompt": "200.000 fans vernieuwen elke twee seconden. Een doelpunt moet binnen één seconde op het scherm staan, en meestal is er niets nieuws.",
+            "answer": "Live-servers met een open verbinding",
+            "alternatives": [
+              {
+                "label": "Blijven vragen, met een cache van één seconde",
+                "partlyRight": true,
+                "feedback": "Dit is eenvoudig en ontlast de database sterk. Een doelpunt kan wel drie seconden te laat komen, en je verwerkt 100.000 requests per seconde om meestal niets te melden."
+              },
+              {
+                "label": "Read replica",
+                "partlyRight": false,
+                "feedback": "De database leest dan sneller, maar elke fan moet nog altijd telkens zelf vragen."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Meerdere servers",
+          "added": [
+            "bus"
+          ],
+          "explanation": "De API publiceert het doelpunt één keer. Elke live-server is geabonneerd en stuurt het naar zijn eigen fans. Zo hoeft de API niet te weten wie waar verbonden is.",
+          "decision": {
+            "prompt": "Er zijn tien live-servers. Het doelpunt komt bij één server binnen, en alleen de fans op die server zien het.",
+            "answer": "Pub/sub tussen de servers",
+            "alternatives": [
+              {
+                "label": "Elke live-server elke seconde de database laten lezen",
+                "partlyRight": true,
+                "feedback": "Dat werkt bij tien servers. Je voegt wel vertraging toe en blijft vragen als er niets gebeurt."
+              },
+              {
+                "label": "Sticky sessions op de load balancer",
+                "partlyRight": false,
+                "feedback": "Een fan blijft dan op dezelfde server. Dat helpt niet als het doelpunt op een andere server binnenkomt."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Gemist",
+          "added": [
+            "log"
+          ],
+          "explanation": "Elk event krijgt per wedstrijd een volgnummer en gaat naar een log. De app onthoudt het laatste nummer en vraagt na de tunnel alles daarna op. Pub/sub alleen volstaat niet, want dat bewaart hier niets voor wie even weg is.",
+          "decision": {
+            "prompt": "Een fan rijdt door een tunnel en is een minuut offline. Hij wil daarna elk gemist moment zien, in de juiste volgorde.",
+            "answer": "Genummerde events bewaren en de gemiste ophalen",
+            "alternatives": [
+              {
+                "label": "Alleen de actuele stand opnieuw laden",
+                "partlyRight": true,
+                "feedback": "De stand klopt meteen weer. De fan ziet niet welke momenten hij gemist heeft."
+              },
+              {
+                "label": "De verbinding langer openhouden",
+                "partlyRight": false,
+                "feedback": "Zonder netwerk is de verbinding weg, hoe lang je time-out ook is."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Misbruik",
+          "added": [
+            "partners",
+            "gateway"
+          ],
+          "explanation": "Elke externe app krijgt een sleutel met een limiet. Wie erover gaat, krijgt status 429 met een moment om opnieuw te proberen. De gateway weigert vóór het verzoek mijn API bereikt, dus de fans houden hun capaciteit.",
+          "decision": {
+            "prompt": "Eén externe app vraagt 10.000 keer per seconde alle standen op. De gewone fans merken dat.",
+            "answer": "API-gateway met een rate limit per sleutel",
+            "alternatives": [
+              {
+                "label": "Extra API-instances",
+                "partlyRight": true,
+                "feedback": "De fans krijgen even lucht. De app kan daarna nog meer vragen, en jij betaalt dat."
+              },
+              {
+                "label": "IP-adressen met de hand blokkeren",
+                "partlyRight": false,
+                "feedback": "Je loopt altijd achter, en achter één adres kunnen ook gewone gebruikers zitten."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "basis-sensoren",
+    "name": "Sensorplatform",
+    "diagram": {
+      "nodes": [
+        {
+          "id": "client",
+          "x": 180,
+          "y": 86,
+          "title": "Sensoren",
+          "subtitle": "één meting per 2 s",
+          "type": "service"
+        },
+        {
+          "id": "api",
+          "x": 524,
+          "y": 86,
+          "title": "API × N",
+          "subtitle": "controleert het toestel",
+          "type": "service"
+        },
+        {
+          "id": "db",
+          "x": 868,
+          "y": 86,
+          "title": "PostgreSQL",
+          "subtitle": "toestellen",
+          "type": "store"
+        },
+        {
+          "id": "kafka",
+          "x": 524,
+          "y": 260,
+          "title": "Kafka",
+          "subtitle": "metingen per sensor",
+          "type": "store"
+        },
+        {
+          "id": "writer",
+          "x": 868,
+          "y": 260,
+          "title": "Schrijver",
+          "subtitle": "schrijft in groepjes",
+          "type": "worker"
+        },
+        {
+          "id": "series",
+          "x": 868,
+          "y": 434,
+          "title": "Tijdreeks-DB",
+          "subtitle": "partities per dag",
+          "type": "store"
+        },
+        {
+          "id": "stream",
+          "x": 524,
+          "y": 434,
+          "title": "Stream-verwerker",
+          "subtitle": "kijkt per minuut",
+          "type": "worker"
+        },
+        {
+          "id": "alert",
+          "x": 180,
+          "y": 434,
+          "title": "Meldingen",
+          "subtitle": "sms of push",
+          "type": "service"
+        },
+        {
+          "id": "archive",
+          "x": 868,
+          "y": 608,
+          "title": "Object storage",
+          "subtitle": "oude metingen",
+          "type": "store"
+        }
+      ],
+      "edges": [
+        {
+          "source": "client",
+          "target": "api",
+          "asyncEdge": false,
+          "label": "meting"
+        },
+        {
+          "source": "api",
+          "target": "db",
+          "asyncEdge": false,
+          "label": "toestel"
+        },
+        {
+          "source": "api",
+          "target": "kafka",
+          "asyncEdge": false,
+          "label": "bewaar"
+        },
+        {
+          "source": "kafka",
+          "target": "writer",
+          "asyncEdge": true,
+          "label": "lees"
+        },
+        {
+          "source": "writer",
+          "target": "db",
+          "asyncEdge": false,
+          "label": "stand"
+        },
+        {
+          "source": "writer",
+          "target": "series",
+          "asyncEdge": false,
+          "label": "metingen"
+        },
+        {
+          "source": "kafka",
+          "target": "stream",
+          "asyncEdge": true,
+          "label": "lees mee"
+        },
+        {
+          "source": "stream",
+          "target": "alert",
+          "asyncEdge": false,
+          "label": "te warm"
+        },
+        {
+          "source": "series",
+          "target": "archive",
+          "asyncEdge": true,
+          "label": "archief"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Basis",
+          "added": [
+            "client",
+            "api",
+            "db"
+          ],
+          "explanation": "Een sensor stuurt een meting. De API controleert het toestel en schrijft naar PostgreSQL. In deze eerste versie staan ook de metingen daar.",
+          "decision": null
+        },
+        {
+          "title": "Schrijfpiek",
+          "added": [
+            "kafka",
+            "writer"
+          ],
+          "explanation": "De API bevestigt zodra Kafka de meting duurzaam bewaard heeft. De schrijver leest op zijn eigen tempo en schrijft in groepjes. Na de piek haalt hij de achterstand in. Een sensor kan dezelfde meting twee keer sturen, dus sensor en tijdstip samen zijn uniek.",
+          "decision": {
+            "prompt": "Na een netwerkstoring sturen 100.000 sensoren al hun bewaarde metingen tegelijk. De database kan niet volgen en er mag niets verloren gaan.",
+            "answer": "Kafka als buffer, met een schrijver erachter",
+            "alternatives": [
+              {
+                "label": "Automatisch extra API-instances starten",
+                "partlyRight": true,
+                "feedback": "De API kan dan meer aannemen. De database blijft de rem en krijgt nog meer verbindingen."
+              },
+              {
+                "label": "Redis-cache vóór de database",
+                "partlyRight": false,
+                "feedback": "Een cache helpt bij herhaald lezen. Hier is elke meting nieuw en moet ze geschreven worden."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Groei",
+          "added": [
+            "series"
+          ],
+          "explanation": "De metingen gaan naar een tijdreeksdatabase, opgedeeld per dag. Een vraag over gisteren leest alleen dat deel, en een oude dag verwijderen is één snelle actie. PostgreSQL houdt de toestellen en hun laatste stand. Dat kan ook met een PostgreSQL-uitbreiding voor tijdreeksen.",
+          "decision": {
+            "prompt": "Er staan vijf miljard metingen in één tabel. Schrijven wordt trager. Bijna elke vraag gaat over één sensor en een korte periode.",
+            "answer": "Tijdreeksdatabase met partities per dag",
+            "alternatives": [
+              {
+                "label": "Een index op sensor en tijd",
+                "partlyRight": true,
+                "feedback": "Die heb je zeker nodig om snel te lezen. Schrijven en oude data opruimen in één enorme tabel blijven wel zwaar."
+              },
+              {
+                "label": "Read replica",
+                "partlyRight": false,
+                "feedback": "Die verdeelt het lezen. Elke replica moet nog altijd alle schrijfacties verwerken."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Alarm",
+          "added": [
+            "stream",
+            "alert"
+          ],
+          "explanation": "Een tweede consumer group leest dezelfde metingen zonder de schrijver te storen. Hij houdt per sensor bij hoe lang het te warm is. Eén losse uitschieter geeft geen alarm. Ik onthoud ook dat er al een melding vertrok, zodat de winkel er geen honderd krijgt.",
+          "decision": {
+            "prompt": "Is een koelkast langer dan een minuut te warm, dan moet de winkel dat binnen enkele seconden weten.",
+            "answer": "Stream-verwerker die in Kafka meeleest",
+            "alternatives": [
+              {
+                "label": "Elke minuut een query op de database",
+                "partlyRight": true,
+                "feedback": "Dat is eenvoudig en vaak goed genoeg. Het alarm komt hier tot een minuut te laat, en je leest telkens alle sensoren."
+              },
+              {
+                "label": "Een dagelijks rapport",
+                "partlyRight": false,
+                "feedback": "Tegen dan is de inhoud van de koelkast bedorven."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Bewaren",
+          "added": [
+            "archive"
+          ],
+          "explanation": "Een job schrijft oude dagen als gecomprimeerde bestanden naar object storage, controleert de aantallen en verwijdert pas dan de partitie. Opvragen kan nog, maar duurt langer. Daar maak ik vooraf een afspraak over.",
+          "decision": {
+            "prompt": "Metingen moeten zeven jaar bewaard blijven. Na drie maanden bekijkt bijna niemand ze nog, maar de opslag wordt duur.",
+            "answer": "Oude metingen archiveren in object storage",
+            "alternatives": [
+              {
+                "label": "Alleen gemiddelden per uur bewaren",
+                "partlyRight": true,
+                "feedback": "Prima voor grafieken en veel kleiner. Je kunt de oorspronkelijke metingen dan niet meer tonen bij een controle."
+              },
+              {
+                "label": "Alles na drie maanden verwijderen",
+                "partlyRight": false,
+                "feedback": "Goedkoop, maar je voldoet niet aan de bewaarplicht."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "basis-hr-app",
+    "name": "Interne HR-app",
+    "diagram": {
+      "nodes": [
+        {
+          "id": "client",
+          "x": 180,
+          "y": 86,
+          "title": "Medewerkers",
+          "subtitle": "300 personen",
+          "type": "service"
+        },
+        {
+          "id": "api",
+          "x": 524,
+          "y": 86,
+          "title": "API",
+          "subtitle": "één Spring Boot-app",
+          "type": "service"
+        },
+        {
+          "id": "db",
+          "x": 868,
+          "y": 86,
+          "title": "PostgreSQL",
+          "subtitle": "personeel en verlof",
+          "type": "store"
+        },
+        {
+          "id": "idp",
+          "x": 180,
+          "y": 260,
+          "title": "Identity provider",
+          "subtitle": "login van het bedrijf",
+          "type": "service"
+        },
+        {
+          "id": "worker",
+          "x": 868,
+          "y": 260,
+          "title": "Worker",
+          "subtitle": "in dezelfde app",
+          "type": "worker"
+        },
+        {
+          "id": "mail",
+          "x": 868,
+          "y": 434,
+          "title": "Maildienst",
+          "subtitle": "verstuurt mails",
+          "type": "service"
+        },
+        {
+          "id": "backup",
+          "x": 524,
+          "y": 260,
+          "title": "Back-upopslag",
+          "subtitle": "back-up + wijzigingen",
+          "type": "store"
+        }
+      ],
+      "edges": [
+        {
+          "source": "client",
+          "target": "api",
+          "asyncEdge": false,
+          "label": "HTTPS"
+        },
+        {
+          "source": "api",
+          "target": "db",
+          "asyncEdge": false,
+          "label": "SQL"
+        },
+        {
+          "source": "client",
+          "target": "idp",
+          "asyncEdge": false,
+          "label": "login"
+        },
+        {
+          "source": "api",
+          "target": "idp",
+          "asyncEdge": false,
+          "label": "sleutels"
+        },
+        {
+          "source": "db",
+          "target": "worker",
+          "asyncEdge": true,
+          "label": "jobs"
+        },
+        {
+          "source": "worker",
+          "target": "mail",
+          "asyncEdge": false,
+          "label": "loonbrief"
+        },
+        {
+          "source": "db",
+          "target": "backup",
+          "asyncEdge": true,
+          "label": "kopie"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Basis",
+          "added": [
+            "client",
+            "api",
+            "db"
+          ],
+          "explanation": "300 medewerkers vragen verlof aan. Eén app en één database zijn hier ruim genoeg. Een goed ontwerp hoeft niet groot te zijn.",
+          "decision": null
+        },
+        {
+          "title": "Trage lijst",
+          "added": [],
+          "explanation": "Ik voeg geen blok toe. Ik bekijk eerst het queryplan en maak een index die bij het filter en de sortering past. Daarna meet ik opnieuw. Een nieuw onderdeel zou de trage query alleen verbergen en moet ook onderhouden worden.",
+          "decision": {
+            "prompt": "De verloflijst opent pas na vier seconden. De servers doen bijna niets. Het queryplan toont dat PostgreSQL telkens de hele tabel leest.",
+            "answer": "Index op de kolommen waarop je zoekt",
+            "alternatives": [
+              {
+                "label": "Redis voor de verloflijst",
+                "partlyRight": true,
+                "feedback": "De tweede keer gaat het snel. De eerste keer blijft traag, en je moet de cache nu bij elke aanvraag juist houden."
+              },
+              {
+                "label": "De app opsplitsen in microservices",
+                "partlyRight": false,
+                "feedback": "De query blijft even traag. Je krijgt er netwerkverkeer en deploys bij."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Inloggen",
+          "added": [
+            "idp"
+          ],
+          "explanation": "De medewerker logt in bij de identity provider en mijn API controleert het token. Ik bewaar geen wachtwoorden. Een token blijft nog even geldig nadat iemand geblokkeerd is, dus ik houd de duur kort. Wie wat mag, blijft een regel van mijn app.",
+          "decision": {
+            "prompt": "Het bedrijf heeft al één login voor alle apps. Wie vertrekt, moet overal meteen geblokkeerd zijn.",
+            "answer": "De identity provider van het bedrijf, via OpenID Connect",
+            "alternatives": [
+              {
+                "label": "Eigen login met tweestapsverificatie",
+                "partlyRight": true,
+                "feedback": "Dat kan veilig zijn. Je beheert dan wel zelf wachtwoorden, en bij vertrek moet iemand ook hier het account sluiten."
+              },
+              {
+                "label": "Eén gedeeld wachtwoord per afdeling",
+                "partlyRight": false,
+                "feedback": "Je weet niet wie wat deed, en bij elk vertrek moet het wachtwoord wijzigen."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Loonbrieven",
+          "added": [
+            "worker",
+            "mail"
+          ],
+          "explanation": "Elke loonbrief is een rij met een status. De worker in dezelfde app neemt rijen, verstuurt en duidt ze aan als klaar. Na een herstart gaat hij verder waar hij was. Crasht hij net na het versturen, dan kan één mail dubbel vertrekken.",
+          "decision": {
+            "prompt": "Elke maand vertrekken 300 loonbrieven per mail. Dat duurt twee minuten en moet na een herstart gewoon verdergaan.",
+            "answer": "Jobtabel in PostgreSQL met een worker",
+            "alternatives": [
+              {
+                "label": "Kafka met een aparte mailservice",
+                "partlyRight": true,
+                "feedback": "Technisch werkt dat goed. Voor 300 mails per maand is een extra cluster en een extra applicatie veel te zwaar."
+              },
+              {
+                "label": "Alles versturen in het request van de HR-medewerker",
+                "partlyRight": false,
+                "feedback": "Bij een time-out of herstart weet niemand welke mails al vertrokken zijn."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Vergissing",
+          "added": [
+            "backup"
+          ],
+          "explanation": "Ik bewaar een volledige back-up en daarna doorlopend het wijzigingslog van PostgreSQL. Daarmee zet ik een kopie terug op het juiste moment: point-in-time recovery. Dat oefen ik regelmatig, want een back-up die nooit getest is, is geen zekerheid.",
+          "decision": {
+            "prompt": "Om 14.10 uur wist iemand per ongeluk alle verlofaanvragen. Je wilt terug naar 14.09 uur.",
+            "answer": "Back-up met alle wijzigingen erna",
+            "alternatives": [
+              {
+                "label": "Alleen elke nacht een back-up",
+                "partlyRight": true,
+                "feedback": "Je krijgt de aanvragen tot gisteren terug. Alles van vandaag is weg."
+              },
+              {
+                "label": "Read replica",
+                "partlyRight": false,
+                "feedback": "Een replica neemt ook de vergissing meteen over. Hij beschermt tegen een kapotte server, niet tegen een foute DELETE."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

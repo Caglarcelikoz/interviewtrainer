@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { Diagram } from "~/shared/api";
 import { describe as describeFrame, framesOf } from "~/shared/diagram/frames";
 import { exerciseReducer, isSolved, optionsOf, scoreOf, shuffledOrder, startExercise } from "./exercise";
-import { BASE_FRAMES } from "./steps";
+import { BASE_EXERCISES, randomOtherExercise } from "./steps";
 
 const [BEST, PARTLY, WRONG] = [0, 1, 2];
 const start = () => startExercise([[2, 0, 1], [0, 1, 2]]);
@@ -51,12 +51,12 @@ const cases = readFileSync("../seed/sample/questions.jsonl", "utf8")
   .map((line) => JSON.parse(line) as { diagram?: Diagram })
   .flatMap(({ diagram }) => (diagram ? [framesOf(diagram)] : []));
 
-test("there are 47 decisions with 141 different options", () => {
-  const options = [BASE_FRAMES, ...cases].flatMap((frames) =>
+test("there are 67 decisions with 201 different options", () => {
+  const options = [...BASE_EXERCISES.map(({ frames }) => frames), ...cases].flatMap((frames) =>
     frames.slice(1).map((frame) => optionsOf(frame.decision!, frame.explanation)),
   );
-  expect(options).toHaveLength(47);
-  expect(options.flat()).toHaveLength(141);
+  expect(options).toHaveLength(67);
+  expect(options.flat()).toHaveLength(201);
   for (const choices of options) {
     expect(choices.map(({ verdict }) => verdict)).toEqual(["best", "partly", "wrong"]);
     expect(new Set(choices.map(({ label }) => label)).size).toBe(3);
@@ -69,5 +69,12 @@ test("every case ends with its full diagram", () => {
     const last = frames.at(-1)!;
     expect(last.visibleIds.toSorted()).toEqual(last.diagram.nodes.map(({ id }) => id).toSorted());
     expect(describeFrame(frames[0]!).length).toBeLessThan(describeFrame(last).length);
+  }
+});
+
+test("another situation is never the one you just did", () => {
+  for (const { key } of BASE_EXERCISES) {
+    const offered = [0, 0.5, 0.999].map((value) => randomOtherExercise(key, () => value).key);
+    expect(offered).not.toContain(key);
   }
 });

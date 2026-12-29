@@ -73,6 +73,19 @@ test("the base diagram can be designed without the backend data, also on a phone
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("go on with another situation after a base diagram", async ({ page }) => {
+  await page.goto("/system-design");
+  await page.getByRole("link", { name: "Interne HR-app" }).click();
+  for (const answer of [/^Index op/, /^De identity provider/, /^Jobtabel/, /^Back-up met alle/]) {
+    await choose(page, answer);
+    await page.getByRole("button", { name: /^(Volgende keuze|Bekijk het resultaat)$/ }).click();
+  }
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("4 van 4 meteen goed");
+  await page.getByRole("link", { name: "Andere situatie" }).click();
+  await expect(page.getByText("Keuze 1 van 4")).toBeVisible();
+  await expect(page.getByText("Interne HR-app")).toHaveCount(0);
+});
+
 test("a question without a design exercise says so", async ({ page }) => {
   await page.goto("/questions?q=strict+mode");
   await page.getByRole("button", { name: /Strict Mode/ }).click();

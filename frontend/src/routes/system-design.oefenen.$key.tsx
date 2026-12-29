@@ -1,19 +1,20 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { z } from "zod";
 import { questionQuery } from "~/features/catalog/queries";
 import { DesignExercise } from "~/features/system-design/design-exercise";
-import { BASE_FRAMES } from "~/features/system-design/steps";
+import { BASE_EXERCISES, type BaseExercise, randomOtherExercise } from "~/features/system-design/steps";
 import { framesOf } from "~/shared/diagram/frames";
 
-const BASE = "basis";
+const baseExercise = (key: string) => BASE_EXERCISES.find((exercise) => exercise.key === key);
 
-/** The key is "basis" or the id of a question with a walkthrough. */
+/** The key is that of a base exercise or the id of a question with a walkthrough. */
 export const Route = createFileRoute("/system-design/oefenen/$key")({
   // The round to return to, when the exercise was opened from one.
   validateSearch: z.object({ round: z.uuid().optional().catch(undefined) }),
   loader: async ({ context, params }) => {
-    if (params.key !== BASE) await context.queryClient.query({ ...questionQuery(params.key), staleTime: "static" });
+    if (!baseExercise(params.key)) await context.queryClient.query({ ...questionQuery(params.key), staleTime: "static" });
   },
   // The options are shuffled, so the server and the browser would not draw the same page.
   ssr: "data-only",
@@ -22,18 +23,33 @@ export const Route = createFileRoute("/system-design/oefenen/$key")({
 
 function ExerciseRoute() {
   const { key } = Route.useParams();
-  return key === BASE ? (
+  const base = baseExercise(key);
+  return base ? <BaseExerciseView key={key} exercise={base} /> : <CaseExercise questionId={key} />;
+}
+
+function BaseExerciseView({ exercise: { key, name, frames } }: { exercise: BaseExercise }) {
+  const [next] = useState(() => randomOtherExercise(key));
+  return (
     <DesignExercise
-      name="Basisdiagram"
-      frames={BASE_FRAMES}
+      name={`Basisdiagram · ${name}`}
+      frames={frames}
       backLink={
-        <Link to="/system-design/basis" className="link">
-          Terug naar de uitleg
+        frames === BASE_EXERCISES[0]!.frames ? (
+          <Link to="/system-design/basis" className="link">
+            Terug naar de uitleg
+          </Link>
+        ) : (
+          <Link to="/system-design" className="link">
+            Terug naar het overzicht
+          </Link>
+        )
+      }
+      nextLink={
+        <Link to="/system-design/oefenen/$key" params={{ key: next.key }} className="button">
+          Andere situatie
         </Link>
       }
     />
-  ) : (
-    <CaseExercise questionId={key} />
   );
 }
 

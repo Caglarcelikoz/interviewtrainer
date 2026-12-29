@@ -16,10 +16,12 @@ type DesignExerciseProps = {
   frames: Frame[];
   /** Where the candidate came from. */
   backLink: ReactNode;
+  /** Another exercise to go on with, shown with the result. */
+  nextLink?: ReactNode;
 };
 
 /** Choose the next part of a design yourself. Nothing is saved, and study progress does not change. */
-export function DesignExercise({ name, frames, backLink }: DesignExerciseProps) {
+export function DesignExercise({ name, frames, backLink, nextLink }: DesignExerciseProps) {
   // The first frame is given, every next one is the answer to a decision.
   const decisions = frames.slice(1).map((frame) => ({
     prompt: frame.decision!.prompt,
@@ -60,6 +62,7 @@ export function DesignExercise({ name, frames, backLink }: DesignExerciseProps) 
           >
             Opnieuw oefenen
           </button>
+          {nextLink}
           {backLink}
         </div>
         <ol className="mt-10 border-t border-line">

@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { questionsQuery } from "~/features/catalog/queries";
+import { BASE_EXERCISES } from "~/features/system-design/steps";
 import type { QuestionRow } from "~/shared/api";
 
 const classicQuery = questionsQuery({ q: "", tag: "classic-case", page: 1 });
@@ -35,6 +36,16 @@ function SystemDesignPage() {
           Ontwerp het zelf
         </Link>
       </div>
+      <p className="mt-6">Zelfde begin, andere situatie. Wat heb je hier echt nodig?</p>
+      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+        {BASE_EXERCISES.slice(1).map(({ key, name }) => (
+          <li key={key}>
+            <Link to="/system-design/oefenen/$key" params={{ key }} className="link">
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
 
       <h2 className="mt-14 text-2xl font-semibold">Klassieke cases</h2>
       <CaseList cases={classic.items} />

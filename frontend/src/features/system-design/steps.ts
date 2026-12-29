@@ -1,5 +1,6 @@
-import type { Decision, Frame } from "~/shared/diagram/frames";
+import { type Decision, type Frame, framesOf } from "~/shared/diagram/frames";
 import lesson from "./base-diagram.json";
+import situations from "./base-situations.json";
 
 type LessonStep = {
   title: string;
@@ -23,3 +24,21 @@ export const BASE_FRAMES: Frame[] = steps.map(({ title, explanation, decision, d
     added: index === 0 ? [] : diagram.nodes.filter((node) => !known.has(node.id)),
   };
 });
+
+export type BaseExercise = { key: string; name: string; frames: Frame[] };
+
+/** The same start with other requirements, so other parts are the best choice. The first one has an explanation page. */
+export const BASE_EXERCISES: BaseExercise[] = [
+  { key: "basis", name: "Ticketverkoop", frames: BASE_FRAMES },
+  ...situations.map(({ key, name, diagram }) => ({
+    key,
+    name,
+    // The exercise asks the prompt of the decision, so these steps have no question of their own.
+    frames: framesOf({ ...diagram, steps: diagram.steps.map((step) => ({ ...step, question: "" })) }),
+  })),
+];
+
+export function randomOtherExercise(key: string, random = Math.random): BaseExercise {
+  const others = BASE_EXERCISES.filter((exercise) => exercise.key !== key);
+  return others[Math.floor(random() * others.length)]!;
+}
