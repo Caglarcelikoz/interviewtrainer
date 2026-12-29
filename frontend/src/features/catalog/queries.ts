@@ -20,8 +20,10 @@ export const questionsQuery = ({ q, topicId, tag, show, page }: QuestionListSear
     queryFn: () => searchQuestions({ data: { q, topicId, tag, show, page: page - 1 } }),
   });
 
+/** An answer rarely changes, and saving one in the app refreshes it at once. */
 export const questionQuery = (questionId: string) =>
   queryOptions({
     queryKey: ["questions", questionId],
     queryFn: async () => orNotFound(await getQuestion({ data: { questionId } })),
+    staleTime: 5 * 60_000,
   });

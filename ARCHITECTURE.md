@@ -333,7 +333,7 @@ Older code and many examples use `ensureQueryData`, `fetchQuery` and `prefetchQu
 **Look at:** [useSearchShortcut](frontend/src/features/catalog/use-search-shortcut.ts#L6), [SearchField](frontend/src/features/catalog/search-field.tsx#L14) and [QuestionRowItem](frontend/src/features/catalog/question-row-item.tsx#L22).
 
 - **Waits 150 ms after typing.** Otherwise every letter is a request.
-- **The first answer is fetched before you press Enter.** [firstId](frontend/src/routes/questions.index.tsx#L67) prefetches it, and hovering or focusing a row does the same for the others.
+- **The first answer is fetched before you press Enter.** [firstId](frontend/src/routes/questions.index.tsx#L67) prefetches it. For the others, [usePrepareAnswer](frontend/src/features/catalog/use-prepare-answer.ts) waits until the pointer or the focus rests on a row for 100 ms, so passing over a list costs no requests. An answer stays fresh for five minutes, because it rarely changes.
 - **The list has no explanations.** They come when a row opens, so the list stays small.
 - **Words are marked by the browser.** [useSearchHighlight](frontend/src/features/catalog/use-search-highlight.ts#L12) uses the CSS Custom Highlight API. The usual way is wrapping words in `<mark>`, but that must happen in every component that shows text, including coloured code. A browser without this API shows no marks, and the search still works.
 

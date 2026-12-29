@@ -1,4 +1,4 @@
-import { noop, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type MouseEvent, useId } from "react";
 import { RateQuestion } from "~/features/practice/rate-question";
@@ -8,6 +8,7 @@ import { Explanation } from "~/shared/explanation";
 import { DeleteQuestion } from "./delete-question";
 import { FavoriteButton, Star } from "./favorite";
 import { questionQuery } from "./queries";
+import { usePrepareAnswer } from "./use-prepare-answer";
 
 type QuestionRowItemProps = {
   question: QuestionRow;
@@ -21,8 +22,7 @@ type QuestionRowItemProps = {
 /** A question whose answer unfolds inside the list. */
 export function QuestionRowItem({ question, progress, showTopic, open, onToggle }: QuestionRowItemProps) {
   const answerId = useId();
-  const queryClient = useQueryClient();
-  const prepare = () => void queryClient.query(questionQuery(question.id)).catch(noop);
+  const prepare = usePrepareAnswer(question.id);
   const rating = progress && ratingOf(progress.lastRating);
   return (
     <li className="border-b border-line">
@@ -32,8 +32,7 @@ export function QuestionRowItem({ question, progress, showTopic, open, onToggle 
         aria-expanded={open}
         aria-controls={open ? answerId : undefined}
         onClick={onToggle}
-        onPointerEnter={prepare}
-        onFocus={prepare}
+        {...prepare}
       >
         <span className="question-prompt">{question.prompt}</span>
         {question.favorite && (
