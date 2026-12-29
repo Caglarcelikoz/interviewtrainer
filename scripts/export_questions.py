@@ -1,4 +1,4 @@
-"""Builds both question sets from the original build plan and our own questions.
+"""Builds both question sets from the original build plan, our own questions and private extra questions.
 
 private/questions.jsonl        every question, ignored by git
 seed/sample/questions.jsonl    only the keys approved in seed/sample/keys.txt
@@ -13,6 +13,7 @@ from design_steps import convert_case
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "private" / "Interviewtrainer-Whiteboard.md"
 OWN = ROOT / "seed" / "own-questions.jsonl"
+EXTRA = ROOT / "private" / "extra-questions.jsonl"  # optional, never published
 APPROVED = ROOT / "seed" / "sample" / "keys.txt"
 
 # First and last guide number, and the tags for that range.
@@ -89,6 +90,8 @@ def write(path, questions):
 
 if __name__ == "__main__":
     questions = read_guide() + parse_lines(OWN.read_text(encoding="utf-8"))
+    if EXTRA.exists():
+        questions += parse_lines(EXTRA.read_text(encoding="utf-8"))
     add_topic_order(questions)
     add_design_steps(questions)
     by_key = {question["key"]: question for question in questions}
