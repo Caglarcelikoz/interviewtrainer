@@ -65,6 +65,7 @@ def read_json(plan, name):
 
 
 def add_design_steps(questions):
+    """The plan keeps the steps of its cases apart. Questions from other files already contain theirs."""
     plan = PLAN.read_text(encoding="utf-8")
     cases, decisions = read_json(plan, "CASES"), read_json(plan, "QUIZ")
     for question in questions:
@@ -89,11 +90,12 @@ def write(path, questions):
 
 
 if __name__ == "__main__":
-    questions = read_guide() + parse_lines(OWN.read_text(encoding="utf-8"))
+    questions = read_guide()
+    add_design_steps(questions)
+    questions += parse_lines(OWN.read_text(encoding="utf-8"))
     if EXTRA.exists():
         questions += parse_lines(EXTRA.read_text(encoding="utf-8"))
     add_topic_order(questions)
-    add_design_steps(questions)
     by_key = {question["key"]: question for question in questions}
     assert len(by_key) == len(questions), "duplicate key"
 

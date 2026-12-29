@@ -40,7 +40,10 @@ const toRequest = ({ mode, size, topics, favorites, tag }: Search): RoundRequest
   favoriteOnly: favorites || undefined,
 });
 
-const TAG_NAMES: Record<string, string> = { "classic-case": "klassieke cases" };
+const TAG_NAMES: Record<string, string> = {
+  "classic-case": "klassieke cases",
+  "advanced-case": "gevorderde cases",
+};
 
 export const Route = createFileRoute("/practice")({
   validateSearch: search,
