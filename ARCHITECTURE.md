@@ -293,6 +293,9 @@ Older code and many examples use `ensureQueryData`, `fetchQuery` and `prefetchQu
 | Filters and pages | The address | [search schema](frontend/src/routes/questions.index.tsx#L24) | Survives a refresh, and the back button works |
 | Complex, on one screen | `useReducer` | [exerciseReducer](frontend/src/features/system-design/exercise.ts#L44), [draftReducer](frontend/src/features/catalog/draft.ts#L45) | Pure functions, tested without a browser |
 | Small and temporary | `useState` | [hint and note](frontend/src/features/practice/question-card.tsx#L20) | Gone with the question |
+| Per browser | `localStorage` | [the theme](frontend/src/shared/theme.tsx) | The backend does not need to know it |
+
+**No white flash in the dark theme.** A small script sets the theme before the first paint, because the server cannot know the choice. The colours use `light-dark()`, so [the CSS](frontend/src/styles.css) follows the system without any script. A cookie would also work, and then the server could render the right theme itself.
 
 **Start again with a key.** [QuestionCard](frontend/src/routes/rounds.$roundId.index.tsx#L100) gets the id of the item as `key`, so the hint and the note are empty for the next question. An effect that resets them would first show the old note for a moment.
 
