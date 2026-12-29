@@ -4,6 +4,7 @@ type Schemas = components["schemas"];
 
 export type AnswerBlock = Schemas["AnswerBlock"];
 export type Diagram = Schemas["Diagram"];
+export type DirectReview = Schemas["DirectReviewView"];
 export type Explanation = Schemas["ExplanationView"];
 export type Item = Schemas["ItemView"];
 export type PastReview = Schemas["PastReview"];

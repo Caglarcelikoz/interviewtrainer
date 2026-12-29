@@ -91,6 +91,25 @@ paths:
               schema: { $ref: "#/components/schemas/QuestionView" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /questions/{id}/reviews:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      description: >-
+        Rates a question outside a round and counts as one attempt. Within ten minutes a new rating replaces the
+        previous one, unless the question was rated in a round in between.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DirectReviewRequest" }
+      responses:
+        "200":
+          description: The stored review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DirectReviewView" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /rounds/preview:
     post:
       requestBody: { $ref: "#/components/requestBodies/RoundRequest" }
@@ -452,6 +471,20 @@ components:
         reviewedAt: { type: string, format: date-time }
         nextDueAt: { type: string, format: date-time }
 
+    DirectReviewRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating: { $ref: "#/components/schemas/Rating" }
+
+    DirectReviewView:
+      type: object
+      required: [rating, reviewedAt, nextDueAt]
+      properties:
+        rating: { $ref: "#/components/schemas/Rating" }
+        reviewedAt: { type: string, format: date-time }
+        nextDueAt: { type: string, format: date-time }
+
     RoundResultView:
       type: object
       required: [id, mode, status, size, startedAt, endedAt, counts, items]
@@ -553,7 +586,7 @@ components:
       type: object
       required: [roundId, rating, note, reviewedAt]
       properties:
-        roundId: { type: string, format: uuid }
+        roundId: { type: [string, "null"], format: uuid, description: Null for a review outside a round }
         rating: { $ref: "#/components/schemas/Rating" }
         note: { type: [string, "null"] }
         reviewedAt: { type: string, format: date-time }

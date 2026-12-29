@@ -265,6 +265,10 @@
     padding-block: 0.9rem;
     background: var(--color-board);
   }
+  .ratings-inline {
+    position: static;
+    margin-top: 0;
+  }
   @media (min-width: 40rem) {
     .ratings {
       grid-template-columns: repeat(4, minmax(0, 1fr));

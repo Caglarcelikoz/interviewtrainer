@@ -30,11 +30,20 @@ public class StudyProgress {
 
     /** Counts the review and returns the moment the question is due again. */
     public Instant record(Rating rating, Instant reviewedAt) {
-        ReviewPolicy.Plan plan = ReviewPolicy.plan(rating, streak, reviewedAt);
         attempts++;
+        lastReviewedAt = reviewedAt;
+        return apply(rating, streak);
+    }
+
+    /** Replaces the latest rating. Needs the streak from before it. */
+    Instant correctLast(Rating rating, int previousStreak) {
+        return apply(rating, previousStreak);
+    }
+
+    private Instant apply(Rating rating, int previousStreak) {
+        ReviewPolicy.Plan plan = ReviewPolicy.plan(rating, previousStreak, lastReviewedAt);
         streak = plan.streak();
         lastRating = rating;
-        lastReviewedAt = reviewedAt;
         nextDueAt = plan.nextDueAt();
         return nextDueAt;
     }
@@ -61,6 +70,10 @@ public class StudyProgress {
 
     public Rating getLastRating() {
         return lastRating;
+    }
+
+    public Instant getLastReviewedAt() {
+        return lastReviewedAt;
     }
 
     public Instant getNextDueAt() {

@@ -46,12 +46,16 @@ The question as it was when the round started. Later edits do not change it.
 _Avoid_: Copy, version
 
 **Reveal** (uitleg tonen):
-The moment the candidate opens the explanation. It has to happen before a review.
+The moment the candidate opens the explanation. In a round it has to happen before a review.
 _Avoid_: Flip, unlock
 
 **Review** (beoordeling):
-The candidate's own judgement of one answer in one round. It is final.
+The candidate's own judgement of one answer. Given in a round it is final.
 _Avoid_: Score, grade, result
+
+**Direct review** (losse beoordeling):
+A review given while reading a question, outside a round. Another rating within ten minutes corrects it, unless the question was reviewed in a round in between.
+_Avoid_: Manual status, override
 
 **Rating**:
 The value of a review: Again (Opnieuw), Hard (Twijfel), Good (Goed) or Easy (Makkelijk).
@@ -59,7 +63,7 @@ The value of a review: Again (Opnieuw), Hard (Twijfel), Good (Goed) or Easy (Mak
 ### Repetition
 
 **Study progress** (voortgang):
-Where the candidate stands with one question, across all rounds. A question never reviewed has none.
+Where the candidate stands with one question, across all reviews, in and outside rounds. A question never reviewed has none.
 
 **Streak**:
 The number of consecutive Good or Easy ratings for a question. Again and Hard set it to zero.

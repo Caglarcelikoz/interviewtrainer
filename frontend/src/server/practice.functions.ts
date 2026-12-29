@@ -1,13 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { Item, Preview, Result, Round, RoundResult } from "~/shared/api";
+import type { DirectReview, Item, Preview, Result, Round, RoundResult } from "~/shared/api";
 import { callBackend, unwrap } from "./backend.server";
 
 // These schemas only guard the shape of the request. Spring Boot decides what is allowed.
 const roundId = z.object({ roundId: z.uuid() });
 const itemId = roundId.extend({ itemId: z.uuid() });
+const rating = z.enum(["AGAIN", "HARD", "GOOD", "EASY"]);
 const review = itemId.extend({
-  rating: z.enum(["AGAIN", "HARD", "GOOD", "EASY"]),
+  rating,
   note: z.string().max(2000),
 });
 const roundRequest = z.object({
@@ -47,6 +48,13 @@ export const reviewItem = createServerFn({ method: "POST" })
     const saved = await callBackend("PUT", `/rounds/${roundId}/items/${itemId}/review`, { rating, note });
     return saved.ok ? callBackend<Round>("GET", `/rounds/${roundId}`) : saved;
   });
+
+/** Rates a question without a round. */
+export const rateQuestion = createServerFn({ method: "POST" })
+  .validator(z.object({ questionId: z.uuid(), rating }))
+  .handler(({ data }) =>
+    callBackend<DirectReview>("POST", `/questions/${data.questionId}/reviews`, { rating: data.rating }),
+  );
 
 export const abandonRound = createServerFn({ method: "POST" })
   .validator(roundId)

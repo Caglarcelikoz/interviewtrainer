@@ -241,6 +241,51 @@ export interface paths {
         };
         trace?: never;
     };
+    "/questions/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Rates a question outside a round and counts as one attempt. Within ten minutes a new rating replaces the previous one, unless the question was rated in a round in between. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DirectReviewRequest"];
+                };
+            };
+            responses: {
+                /** @description The stored review */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DirectReviewView"];
+                    };
+                };
+                default: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rounds/preview": {
         parameters: {
             query?: never;
@@ -855,6 +900,16 @@ export interface components {
             /** Format: date-time */
             nextDueAt: string;
         };
+        DirectReviewRequest: {
+            rating: components["schemas"]["Rating"];
+        };
+        DirectReviewView: {
+            rating: components["schemas"]["Rating"];
+            /** Format: date-time */
+            reviewedAt: string;
+            /** Format: date-time */
+            nextDueAt: string;
+        };
         RoundResultView: {
             /** Format: uuid */
             id: string;
@@ -939,8 +994,11 @@ export interface components {
             nextDueAt: string;
         };
         PastReview: {
-            /** Format: uuid */
-            roundId: string;
+            /**
+             * Format: uuid
+             * @description Null for a review outside a round
+             */
+            roundId: string | null;
             rating: components["schemas"]["Rating"];
             note: string | null;
             /** Format: date-time */

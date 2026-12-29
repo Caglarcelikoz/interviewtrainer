@@ -4,8 +4,9 @@ import { DeleteQuestion } from "~/features/catalog/delete-question";
 import { FavoriteButton } from "~/features/catalog/favorite";
 import { questionQuery } from "~/features/catalog/queries";
 import { useQuestionFlags } from "~/features/catalog/use-question-flags";
+import { RateQuestion } from "~/features/practice/rate-question";
 import { ratingOf } from "~/features/practice/ratings";
-import { reviewsQuery } from "~/features/progress/queries";
+import { questionProgressQuery, reviewsQuery } from "~/features/progress/queries";
 import type { Question } from "~/shared/api";
 import { Explanation } from "~/shared/explanation";
 import { formatMoment } from "~/shared/format";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/questions/$questionId/")({
     Promise.all([
       queryClient.query({ ...questionQuery(params.questionId), staleTime: "static" }),
       queryClient.query(reviewsQuery(params.questionId)).catch(noop),
+      queryClient.query(questionProgressQuery).catch(noop),
     ]),
   component: QuestionPage,
 });
@@ -38,6 +40,9 @@ function QuestionPage() {
       )}
       <div className="mt-10">
         <Explanation key={question.id} explanation={question} />
+      </div>
+      <div className="mt-12 border-t border-line pt-6">
+        <RateQuestion key={question.id} questionId={question.id} />
       </div>
       <Manage key={`manage-${question.id}`} question={question} />
       <Reviews questionId={question.id} />
@@ -85,15 +90,21 @@ function Reviews({ questionId }: { questionId: string }) {
   const { data: reviews = [] } = useQuery(reviewsQuery(questionId));
   if (reviews.length === 0) return null;
   return (
-    <section className="mt-12">
-      <h2 className="text-xl font-semibold">Je beoordelingen</h2>
+    <section aria-labelledby="reviews" className="mt-12">
+      <h2 id="reviews" className="text-xl font-semibold">
+        Je beoordelingen
+      </h2>
       <ul className="mt-3 border-t border-line">
         {reviews.map(({ roundId, rating, note, reviewedAt }) => (
-          <li key={roundId} className="border-b border-line py-3">
+          <li key={`${roundId} ${reviewedAt}`} className="border-b border-line py-3">
             <div className="flex justify-between gap-6">
-              <Link to="/rounds/$roundId/result" params={{ roundId }} className="link">
-                {formatMoment(reviewedAt)}
-              </Link>
+              {roundId ? (
+                <Link to="/rounds/$roundId/result" params={{ roundId }} className="link">
+                  {formatMoment(reviewedAt)}
+                </Link>
+              ) : (
+                <span>{formatMoment(reviewedAt)}</span>
+              )}
               <span style={{ color: ratingOf(rating).color }}>{ratingOf(rating).label}</span>
             </div>
             {note && <p className="marker mt-1 text-[1.4rem]">{note}</p>}

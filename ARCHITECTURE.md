@@ -54,7 +54,7 @@ The links go to a line. Lines move when code changes, so the text of a link is a
 | `JdbcClient` | [QuestionFinder](backend/src/main/java/be/cshine/interview/catalog/infrastructure/QuestionFinder.java#L16) | Optional filters and reports read better as SQL | 7 |
 | `Clock` | [clock](backend/src/main/java/be/cshine/interview/shared/TimeAndChanceConfiguration.java#L16) | Tests decide what time it is | 8 |
 | `ProblemDetail` | [ApiErrorHandler](backend/src/main/java/be/cshine/interview/shared/ApiErrorHandler.java#L20) | One shape for every error, with a code | 9 |
-| `createServerFn` | [reviewItem](frontend/src/server/practice.functions.ts#L43) | Runs on the server, called like a function | 10 |
+| `createServerFn` | [reviewItem](frontend/src/server/practice.functions.ts#L44) | Runs on the server, called like a function | 10 |
 | `queryClient.query` with `staleTime` | [question list loader](frontend/src/routes/questions.index.tsx#L36) | May be cached, must be fresh, may fail | 11 |
 | `ssr: "data-only"` | [design exercise route](frontend/src/routes/system-design.oefenen.$key.tsx#L19) | Shuffled options would differ between server and browser | 13 |
 | `useReducer` | [draftReducer](frontend/src/features/catalog/draft.ts#L45) | Rules without a screen, easy to test | 12 |
@@ -146,6 +146,12 @@ A double click, or a retry after the connection dropped.
 
 **Proof:** [countsARepeatedReviewOnceAlsoAfterTheRoundEnded](backend/src/test/java/be/cshine/interview/practice/ReviewRoundTest.java#L111) and [aSimultaneousReviewWaitsAndIsCountedOnce](backend/src/test/java/be/cshine/interview/practice/ReviewRoundTest.java#L128)
 
+**Outside a round** there is no item to name, so [DirectReviewService](backend/src/main/java/be/cshine/interview/practice/application/DirectReviewService.java) uses time: a second rating within ten minutes corrects the first. That covers a wrong click and a repeated request with one rule. It keeps [the streak from before](backend/src/main/java/be/cshine/interview/practice/domain/DirectReview.java), because the next date depends on it. There is no lock here, so two requests at exactly the same moment can store two reviews; the button is off while a rating is being saved.
+
+**Why its own table:** a round review needs its round item. Making that column optional would weaken a rule that protects every round. The price is one `UNION ALL` in [the history](backend/src/main/java/be/cshine/interview/reporting/infrastructure/ProgressQueries.java).
+
+**Proof:** [DirectReviewTest](backend/src/test/java/be/cshine/interview/practice/DirectReviewTest.java)
+
 ## 5. Two editors change the same question
 
 **Look at:** [QuestionService.edit](backend/src/main/java/be/cshine/interview/catalog/application/QuestionService.java#L35) and [@Version](backend/src/main/java/be/cshine/interview/catalog/domain/Question.java#L61).
@@ -188,6 +194,7 @@ There are two checks, and both are needed:
 |---|---|---|
 | Rounds | Stay | They have their own copy, so the foreign key could go |
 | Study progress | Goes away, by `ON DELETE CASCADE` | Means nothing without the question, and `catalog` does not need to know it exists |
+| Direct reviews | Go away, the same way | They have no copy of the question |
 | Imported key | Is remembered | The next start would import the question again |
 | Topic | Goes away when it is empty | A typo in a topic name should not stay forever |
 | Active round | Goes on | [review](backend/src/main/java/be/cshine/interview/practice/application/PracticeRoundService.java#L140) skips only the progress |
@@ -246,7 +253,7 @@ There are two checks, and both are needed:
 
 ## 10. A thin server between browser and Spring Boot
 
-**Look at:** [callBackend](frontend/src/server/backend.server.ts#L7) and [reviewItem](frontend/src/server/practice.functions.ts#L43).
+**Look at:** [callBackend](frontend/src/server/backend.server.ts#L7) and [reviewItem](frontend/src/server/practice.functions.ts#L44).
 
 **Why:** the pages are rendered on the server, and the browser needs no address, CORS rules or knowledge of Spring Boot. `reviewItem` shows the advantage: save the review and fetch the next question, in one request from the browser.
 

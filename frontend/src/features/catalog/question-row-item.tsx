@@ -1,10 +1,10 @@
 import { noop, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type MouseEvent, useId } from "react";
+import { RateQuestion } from "~/features/practice/rate-question";
 import { ratingOf } from "~/features/practice/ratings";
 import type { QuestionProgress, QuestionRow } from "~/shared/api";
 import { Explanation } from "~/shared/explanation";
-import { formatMoment } from "~/shared/format";
 import { DeleteQuestion } from "./delete-question";
 import { FavoriteButton, Star } from "./favorite";
 import { questionQuery } from "./queries";
@@ -51,11 +51,9 @@ export function QuestionRowItem({ question, progress, showTopic, open, onToggle 
       {open && (
         <div id={answerId} className="quick-answer">
           <QuickAnswer questionId={question.id} />
-          {progress && (
-            <p className="mt-4 text-soft">
-              {progress.attempts} keer geoefend, opnieuw vanaf {formatMoment(progress.nextDueAt)}
-            </p>
-          )}
+          <div className="mt-6">
+            <RateQuestion questionId={question.id} />
+          </div>
         </div>
       )}
     </li>

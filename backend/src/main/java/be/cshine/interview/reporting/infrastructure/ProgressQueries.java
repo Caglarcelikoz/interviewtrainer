@@ -37,6 +37,7 @@ public class ProgressQueries {
 
     public record QuestionProgress(UUID questionId, Rating lastRating, int attempts, Instant nextDueAt) {}
 
+    /** The round is null for a review that was given outside one. */
     public record PastReview(UUID roundId, Rating rating, String note, Instant reviewedAt) {}
 
     private final JdbcClient jdbc;
@@ -120,10 +121,14 @@ public class ProgressQueries {
     public List<PastReview> reviews(UUID questionId, int limit) {
         return jdbc.sql(
                         """
-                        SELECT i.round_id, v.rating, v.note, v.reviewed_at
+                        SELECT v.id, i.round_id, v.rating, v.note, v.reviewed_at
                         FROM review v JOIN round_item i ON i.id = v.round_item_id
                         WHERE i.question_id = :questionId
-                        ORDER BY v.reviewed_at DESC, v.id
+                        UNION ALL
+                        SELECT d.id, NULL, d.rating, NULL, d.reviewed_at
+                        FROM direct_review d
+                        WHERE d.question_id = :questionId
+                        ORDER BY reviewed_at DESC, id
                         LIMIT :limit
                         """)
                 .param("questionId", questionId)
